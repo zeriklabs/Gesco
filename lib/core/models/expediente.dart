@@ -180,6 +180,27 @@ class RelojEscolar {
     return n < 1 ? 1 : n;
   }
 
+  /// Convierte de vuelta un valor de [valorPeriodo] a texto: 54 → '26/2'.
+  static String textoPeriodo(int valor) {
+    final anio = (valor - 1) ~/ 2;
+    return '$anio/${valor - anio * 2}';
+  }
+
+  /// El periodo inmediato anterior al actual: '27/1' → '26/2'.
+  String get periodoAnterior => textoPeriodo(valorPeriodo(periodoActual) - 1);
+
+  /// Si no se inscribió en el periodo inmediato anterior al actual.
+  ///
+  /// Es la causa "No me inscribí el periodo pasado". Basta comparar: si el
+  /// último periodo en que se inscribió es más viejo que el anterior, se lo
+  /// saltó.
+  bool noSeInscribioAlAnterior(String ultimoInscrito) {
+    final vUltimo = valorPeriodo(ultimoInscrito);
+    final vActual = valorPeriodo(periodoActual);
+    if (vUltimo <= 0 || vActual <= 0) return false;
+    return vUltimo < vActual - 1;
+  }
+
   /// Las bajas que cayeron desde [ingreso] hasta hoy, en orden.
   ///
   /// Sirve para decírselo al alumno: si no se le dice, ve "semestre 12" con

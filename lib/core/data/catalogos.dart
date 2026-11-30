@@ -111,7 +111,7 @@ abstract final class Catalogos {
 
   /// TODO(gescolar): confirmar el catálogo. En las capturas aparecieron
   /// 1CM1, 1MM1, 3CM1, 8CM1 y 9CM1 — el patrón parece ser
-  /// <nivel><carrera><turno><número>, pero no está documentado.
+  /// `<nivel><carrera><turno><número>`, pero no está documentado.
   ///
   /// Esto debería venir de la API: los grupos cambian cada periodo.
   static const grupos = <String>[
@@ -202,13 +202,32 @@ abstract final class Catalogos {
   /// dictamen; en las capturas no se alcanzó a leer completo. Estas son las
   /// causas que contempla el reglamento, pero hay que confirmarlas: una causa
   /// mal elegida cambia el dictamen que emite la comisión.
+  ///
+  /// El orden importa: el dictamen las toma por posición. Las nuevas van
+  /// antes de 'Otra' para no mover las de antes.
   static const causasCosie = <String>[
     'Agotó las oportunidades para acreditar una unidad de aprendizaje',
+    // Es la de la extensión de tiempo. Confirmado el 30 nov 2026: se queda.
     'Excedió el tiempo reglamentario para concluir el programa',
     'No cumple con la carga mínima de créditos',
     'Solicita reingreso después de una baja',
+    causaNoInscripcion,
+    causaExtemporanea,
     'Otra',
   ];
+
+  /// Texto del dictamen: `regular no inscripción p.e. inmediato`.
+  ///
+  /// El sistema la detecta solo: el último periodo inscrito es más viejo que
+  /// el inmediato anterior al actual.
+  static const causaNoInscripcion = 'No me inscribí el periodo pasado';
+
+  /// Texto del dictamen: `reinscripción extemporánea`.
+  ///
+  /// Esta la elige el alumno a mano. Para detectarla hacen falta las fechas
+  /// de inicio y fin del periodo como campos, y hoy viven dentro del nombre
+  /// ('27/1 (AGO 2026 - ENE 2027)').
+  static const causaExtemporanea = 'Se me pasó el plazo de reinscripción';
 
   /// Qué lo dejó fuera del reglamento.
   ///

@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../widgets/gesco_card.dart';
+import 'aviso_permanencia.dart';
 import 'form_materia.dart';
 import 'nombre_oficial.dart';
 
@@ -174,6 +175,12 @@ class _Ge01ScreenState extends State<Ge01Screen> {
           compacto ? AppSpacing.gutterMobile : AppSpacing.gutterDesktop,
         ),
         children: [
+          // Aquí es donde se inscribe, así que aquí es donde tiene que
+          // enterarse. Avisa y ya: no le quita el botón de generar.
+          if (AvisoPermanenciaAlInscribirte.aplica) ...[
+            const AvisoPermanenciaAlInscribirte(),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           if (compacto) ...[
             lista,
             const SizedBox(height: AppSpacing.md),

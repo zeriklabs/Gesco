@@ -79,37 +79,31 @@ class _PasoEscolaresState extends State<PasoEscolares> {
             style: AppTypography.titleLarge,
           ),
           const SizedBox(height: AppSpacing.xs),
-          Row(
-            children: [
-              Expanded(
-                child: RadioListTile<bool>(
-                  title: const Text('Sí, nuevo ingreso'),
-                  subtitle: const Text('Primer semestre'),
-                  value: true,
-                  groupValue: d.esNuevoIngreso,
-                  activeColor: AppColors.guinda,
-                  onChanged: (v) {
-                    setState(() {
-                      d.esNuevoIngreso = v ?? true;
-                    });
-                  },
+          RadioGroup<bool>(
+            groupValue: d.esNuevoIngreso,
+            onChanged: (v) {
+              if (v != null) setState(() => d.esNuevoIngreso = v);
+            },
+            child: Row(
+              children: [
+                Expanded(
+                  child: RadioListTile<bool>(
+                    title: const Text('Sí, nuevo ingreso'),
+                    subtitle: const Text('Primer semestre'),
+                    value: true,
+                    activeColor: AppColors.guinda,
+                  ),
                 ),
-              ),
-              Expanded(
-                child: RadioListTile<bool>(
-                  title: const Text('No, reinscripción'),
-                  subtitle: const Text('Semestres superiores'),
-                  value: false,
-                  groupValue: d.esNuevoIngreso,
-                  activeColor: AppColors.guinda,
-                  onChanged: (v) {
-                    setState(() {
-                      d.esNuevoIngreso = v ?? false;
-                    });
-                  },
+                Expanded(
+                  child: RadioListTile<bool>(
+                    title: const Text('No, reinscripción'),
+                    subtitle: const Text('Semestres superiores'),
+                    value: false,
+                    activeColor: AppColors.guinda,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
 

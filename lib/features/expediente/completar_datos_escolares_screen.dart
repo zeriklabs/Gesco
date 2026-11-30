@@ -235,29 +235,29 @@ class _CompletarDatosEscolaresScreenState
             // 2. ¿Es nuevo ingreso?
             Text('¿Eres alumno de nuevo ingreso?', style: AppTypography.titleLarge),
             const SizedBox(height: AppSpacing.xs),
-            Row(
-              children: [
-                Expanded(
-                  child: RadioListTile<bool>(
-                    title: const Text('Sí, nuevo ingreso'),
-                    subtitle: const Text('Primer semestre en este programa'),
-                    value: true,
-                    groupValue: _esNuevoIngreso,
-                    activeColor: AppColors.guinda,
-                    onChanged: (v) => setState(() => _esNuevoIngreso = v ?? false),
+            RadioGroup<bool>(
+              groupValue: _esNuevoIngreso,
+              onChanged: (v) => setState(() => _esNuevoIngreso = v ?? false),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: RadioListTile<bool>(
+                      title: const Text('Sí, nuevo ingreso'),
+                      subtitle: const Text('Primer semestre en este programa'),
+                      value: true,
+                      activeColor: AppColors.guinda,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: RadioListTile<bool>(
-                    title: const Text('No, reinscripción'),
-                    subtitle: const Text('Ya he cursado semestres previos'),
-                    value: false,
-                    groupValue: _esNuevoIngreso,
-                    activeColor: AppColors.guinda,
-                    onChanged: (v) => setState(() => _esNuevoIngreso = v ?? false),
+                  Expanded(
+                    child: RadioListTile<bool>(
+                      title: const Text('No, reinscripción'),
+                      subtitle: const Text('Ya he cursado semestres previos'),
+                      value: false,
+                      activeColor: AppColors.guinda,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.xl),
 

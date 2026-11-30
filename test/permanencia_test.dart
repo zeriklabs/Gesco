@@ -111,4 +111,45 @@ void main() {
       expect(Catalogos.duracionPlanDe('ING. MECATRÓNICA'), isNull);
     });
   });
+  group('No se inscribió el periodo pasado', () {
+    const reloj = RelojEscolar(periodoActual: '27/1');
+
+    test('el anterior a 27/1 es 26/2, y el de 26/2 es 26/1', () {
+      expect(reloj.periodoAnterior, '26/2');
+      expect(
+        const RelojEscolar(periodoActual: '26/2').periodoAnterior,
+        '26/1',
+      );
+    });
+
+    test('si el último inscrito es el anterior, no aplica', () {
+      expect(reloj.noSeInscribioAlAnterior('26/2'), isFalse);
+    });
+
+    test('si ya está inscrito en el actual, no aplica', () {
+      expect(reloj.noSeInscribioAlAnterior('27/1'), isFalse);
+    });
+
+    test('si el último inscrito es más viejo, se saltó el anterior', () {
+      expect(reloj.noSeInscribioAlAnterior('26/1'), isTrue);
+      expect(reloj.noSeInscribioAlAnterior('24/2'), isTrue);
+    });
+
+    test('un periodo mal escrito no dispara nada', () {
+      expect(reloj.noSeInscribioAlAnterior(''), isFalse);
+    });
+  });
+
+  group('Catalogos.causasCosie', () {
+    test('las dos nuevas están antes de Otra y no movieron las de antes', () {
+      final c = Catalogos.causasCosie;
+      expect(
+        c[1],
+        'Excedió el tiempo reglamentario para concluir el programa',
+      );
+      expect(c[4], Catalogos.causaNoInscripcion);
+      expect(c[5], Catalogos.causaExtemporanea);
+      expect(c.last, 'Otra');
+    });
+  });
 }

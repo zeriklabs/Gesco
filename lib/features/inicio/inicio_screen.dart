@@ -696,12 +696,11 @@ class _AvisoUltimoSemestre extends StatelessWidget {
     return _TarjetaAviso(
       critica: false,
       icono: Icons.schedule_rounded,
-      titulo: 'ESTE ES TU ÚLTIMO SEMESTRE',
-      subtitulo: 'Vas en el ${p.semestreActual} de ${p.limite}',
-      detalle: 'Es el último de los ${Permanencia.semestresExtra} semestres '
-          'extra que da el reglamento. Si no terminas en este periodo, para '
-          'reinscribirte al siguiente vas a necesitar un dictamen de '
-          'extensión de tiempo.',
+      titulo: 'ÚLTIMO SEMESTRE REGLAMENTARIO',
+      subtitulo: 'Vas en el semestre ${p.semestreActual} de ${p.limite}',
+      detalle: 'Este es tu último semestre reglamentario. Si te vas a '
+          'inscribir al siguiente, vas a necesitar un dictamen de extensión '
+          'de tiempo. Por ahora no tienes que hacer nada.',
     );
   }
 }
@@ -871,7 +870,7 @@ class _TarjetaPermanenciaEscolar extends StatelessWidget {
     } else if (limite == null) {
       pildora = ('Por confirmar', AppColors.surfaceMuted, AppColors.inkSecondary);
     } else if (ultimo) {
-      pildora = ('Último semestre', AppColors.dangerTint, AppColors.guinda);
+      pildora = ('Último semestre', AppColors.warningTint, AppColors.warningInk);
     } else {
       pildora = (
         restantes == 1 ? 'Queda 1 sem.' : 'Quedan $restantes sem.',

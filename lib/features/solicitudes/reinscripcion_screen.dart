@@ -21,6 +21,7 @@ import '../../widgets/status_pill.dart';
 import '../../widgets/subir_archivo.dart';
 import '../../widgets/wizard.dart';
 import '../adeudos/adeudos_screen.dart';
+import 'aviso_permanencia.dart';
 
 /// La solicitud de reinscripción.
 ///
@@ -576,6 +577,13 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
               'datos personales y confirma si mantienes tu domicilio y tutor.',
         ),
         const SizedBox(height: AppSpacing.lg),
+
+        // Va en el primer paso para que lo vea al entrar, no hasta el
+        // segundo. Avisa y ya: la reinscripción sigue igual.
+        if (AvisoPermanenciaAlInscribirte.aplica) ...[
+          const AvisoPermanenciaAlInscribirte(),
+          const SizedBox(height: AppSpacing.lg),
+        ],
 
         // Perfil Header (basado en el diseño de referencia)
         GescoCard(
@@ -1419,51 +1427,6 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
           const SizedBox(height: AppSpacing.md),
         ],
 
-        if (DatosDemo.permanencia.excedido) ...[
-          Container(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            decoration: BoxDecoration(
-              color: AppColors.dangerTint,
-              borderRadius: BorderRadius.circular(AppRadius.lg),
-              border: Border.all(color: AppColors.danger),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.history_toggle_off_rounded,
-                  color: AppColors.guinda,
-                  size: 22,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '¡Límite de semestres excedido! (Requiere Dictamen de Extensión de Tiempo)',
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.guinda,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Vas en el semestre ${DatosDemo.permanencia.semestreActual} y el máximo en ${DatosDemo.carrera} es ${DatosDemo.permanencia.limite}. '
-                        'Por reglamento del IPN es obligatorio tramitar un Dictamen de Extensión de Tiempo ante el COSIE.',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: AppColors.ink,
-                          height: 1.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-        ],
 
         // 1. Estado y Dictamen
         GescoCard(

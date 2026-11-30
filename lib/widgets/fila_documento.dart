@@ -64,7 +64,7 @@ class FilaDocumento extends StatelessWidget {
         boxShadow: [
           if (!noAplica && !alerta)
             BoxShadow(
-              color: AppColors.ink.withOpacity(0.02),
+              color: AppColors.ink.withValues(alpha: 0.02),
               blurRadius: 4,
               offset: const Offset(0, 1),
             ),

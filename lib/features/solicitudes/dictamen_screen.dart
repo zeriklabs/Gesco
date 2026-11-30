@@ -209,6 +209,19 @@ class _DictamenScreenState extends State<DictamenScreen> {
         porque: 'tu expediente dice que vienes de una baja',
       );
     }
+    // Va después de la baja a propósito: quien viene de una baja tampoco se
+    // inscribió el periodo pasado, y su causa es la otra.
+    final reloj = DatosDemo.reloj;
+    if (reloj.noSeInscribioAlAnterior(DatosDemo.ultimoPeriodoInscrito)) {
+      return (
+        causa: Catalogos.causaNoInscripcion,
+        porque: 'tu último periodo inscrito es '
+            '${DatosDemo.ultimoPeriodoInscrito} y el anterior a este es '
+            '${reloj.periodoAnterior}',
+      );
+    }
+    // "Se me pasó el plazo de reinscripción" no se puede proponer: los
+    // periodos todavía no tienen fecha de inicio y fin como campos.
     if (DatosDemo.tipoCarga.toUpperCase().contains('DEBAJO')) {
       return (
         causa: Catalogos.causasCosie[2],
@@ -360,7 +373,15 @@ class _DictamenScreenState extends State<DictamenScreen> {
       body: Column(
         children: [
           BarraPasos(
-            pasos: [for (final p in _Paso.values) (p.titulo, p.icono)],
+            pasos: [
+              for (final p in _Paso.values)
+                (
+                  p == _Paso.adeudos && _adeudos.isEmpty
+                      ? 'Tus números'
+                      : p.titulo,
+                  p.icono,
+                ),
+            ],
             actual: _paso.index,
           ),
           Expanded(
@@ -403,6 +424,13 @@ class _DictamenScreenState extends State<DictamenScreen> {
   Widget _pasoAdeudos() {
     final aviso = _contradiccion;
     final motivo = widget.motivo;
+    final sinAdeudos = _adeudos.isEmpty;
+
+    // La idea del texto `s/d` de la comisión: "la situación académica no
+    // aplica". Si no hay ninguna causa, se le dice antes de que arme el
+    // trámite, en vez de que la comisión se lo regrese. No se le bloquea
+    // nada: si cree que sí lo necesita, sigue.
+    final noLoNecesita = motivo == null && _sugerencia == null;
 
     return Form(
       key: _formNumeros,
@@ -413,15 +441,37 @@ class _DictamenScreenState extends State<DictamenScreen> {
             _DeDondeVienes(motivo: motivo),
             const SizedBox(height: AppSpacing.md),
           ],
+          if (noLoNecesita) ...[
+            const BannerAviso(
+              tono: TonoAviso.informativo,
+              titulo: 'Tu situación no requiere dictamen',
+              mensaje: 'Revisamos tus adeudos, tu tiempo en la carrera, tus '
+                  'últimos periodos y tu carga, y nada de eso pide dictamen. '
+                  'Puedes inscribirte normal.',
+              pie: 'Si aun así lo necesitas —por ejemplo, porque se te pasó '
+                  'el plazo de reinscripción—, puedes seguir con la solicitud.',
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
           _Intro(
-            titulo: 'Empecemos por lo que debes',
-            texto: motivo != null
-                ? 'Revisa que esté completo. Los contadores que pide la '
-                    'comisión salen de aquí.'
-                : 'Con esto el sistema arma tres de los seis contadores que '
-                    'pide la comisión y te propone la causa por la que '
-                    'acudes. No tienes que saber cómo se llama tu caso en el '
-                    'reglamento.',
+            // Quien va por extensión de tiempo, o por no haberse inscrito,
+            // no debe nada. "Empecemos por lo que debes" con la lista vacía
+            // le hablaba a otra persona.
+            titulo: sinAdeudos
+                ? 'Empecemos por tus números del SAES'
+                : 'Empecemos por lo que debes',
+            texto: sinAdeudos
+                ? 'Tu expediente no registra materias que debas, y no hace '
+                    'falta: hay dictámenes que no son por materias, como el de '
+                    'extensión de tiempo. Aun así la comisión pide cuántas '
+                    'materias llevas cursadas y acreditadas, y tu promedio.'
+                : motivo != null
+                    ? 'Revisa que esté completo. Los contadores que pide la '
+                        'comisión salen de aquí.'
+                    : 'Con esto el sistema arma tres de los seis contadores '
+                        'que pide la comisión y te propone la causa por la que '
+                        'acudes. No tienes que saber cómo se llama tu caso en '
+                        'el reglamento.',
           ),
           const SizedBox(height: AppSpacing.lg),
           GescoCard(
@@ -467,8 +517,13 @@ class _DictamenScreenState extends State<DictamenScreen> {
                   nota: 'Vienen del SAES',
                 ),
                 Text(
-                  'Estos tres números viven en el SAES, no aquí. Cópialos tal '
-                  'cual: se verifica que cuadren con las materias que debes.',
+                  sinAdeudos
+                      ? 'Estos tres números viven en el SAES, no aquí. '
+                          'Cópialos tal cual. Como no debes materias, '
+                          'cursadas y acreditadas tienen que ser iguales.'
+                      : 'Estos tres números viven en el SAES, no aquí. '
+                          'Cópialos tal cual: se verifica que cuadren con las '
+                          'materias que debes.',
                   style: AppTypography.bodyMedium.copyWith(
                     color: AppColors.inkSecondary,
                     height: 1.5,

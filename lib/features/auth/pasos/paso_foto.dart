@@ -56,7 +56,7 @@ class _PasoFotoState extends State<PasoFoto> {
                     border: Border.all(color: AppColors.dorado, width: 4),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.08),
+                        color: Colors.black.withValues(alpha: 0.08),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
