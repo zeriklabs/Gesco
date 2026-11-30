@@ -84,7 +84,8 @@ class Adeudo {
   /// E.T.S. Es un plan, no historial; el historial es [vuelta].
   final String estado;
 
-  /// Si ya la recursó y cómo le fue. Es lo único que decide el desfase.
+  /// Si ya la recursó y cómo le fue. **No** decide el desfase: eso es por
+  /// tiempo (ver [AdeudoCalculo]).
   final VueltaAdeudo vuelta;
 
   /// En qué periodo la registró en recursamiento. `null` si todavía no.
@@ -118,6 +119,85 @@ class Adeudo {
   }
 }
 
+/// Por dónde va el alumno en el calendario del IPN.
+///
+/// Junta el periodo actual con los periodos en que estuvo de **baja
+/// temporal**, porque los dos relojes del reglamento —el del desfase y el de
+/// la permanencia— cuentan periodos cursados, y un periodo de baja no se
+/// cursa: el reloj se para y vuelve a correr cuando se reinscribe.
+///
+/// Las cuentas reciben esto y no el puro `String` del periodo a propósito:
+/// con el periodo solo, a quien estuvo de baja se le contaba de más y se le
+/// marcaba en rojo antes de tiempo.
+class RelojEscolar {
+  const RelojEscolar({
+    required this.periodoActual,
+    this.periodosDeBaja = const [],
+  });
+
+  final String periodoActual;
+
+  /// Los periodos en que estuvo de baja temporal ('24/2', …).
+  final List<String> periodosDeBaja;
+
+  /// Convierte un periodo del IPN ('25/2', '27/1') a un entero continuo.
+  static int valorPeriodo(String p) {
+    final partes = p.split('/');
+    if (partes.length < 2) return 0;
+    final anio = int.tryParse(partes[0]) ?? 0;
+    final sem = int.tryParse(partes[1]) ?? 0;
+    return anio * 2 + sem;
+  }
+
+  /// Los periodos de baja que caen después de [desde] y hasta [hasta].
+  ///
+  /// Los dos van como valor de [valorPeriodo]; [desde] no se incluye. Un
+  /// periodo repetido en la lista cuenta una vez.
+  Set<int> _bajasEntre(int desde, int hasta) => periodosDeBaja
+      .map(valorPeriodo)
+      .where((v) => v > desde && v <= hasta)
+      .toSet();
+
+  /// Cuántos periodos ha cursado después de [desde] y hasta el actual.
+  ///
+  /// [desde] no cuenta; los periodos de baja tampoco.
+  int periodosDesde(String desde) {
+    final vActual = valorPeriodo(periodoActual);
+    final vDesde = valorPeriodo(desde);
+    if (vActual <= 0 || vDesde <= 0 || vActual <= vDesde) return 0;
+    return vActual - vDesde - _bajasEntre(vDesde, vActual).length;
+  }
+
+  /// En qué semestre va, contando desde [ingreso].
+  ///
+  /// El de ingreso es el 1 y el actual cuenta. Los de baja no.
+  int semestreDesde(String ingreso) {
+    final vActual = valorPeriodo(periodoActual);
+    final vIngreso = valorPeriodo(ingreso);
+    if (vActual <= 0 || vIngreso <= 0 || vActual < vIngreso) return 1;
+    final n =
+        vActual - vIngreso + 1 - _bajasEntre(vIngreso - 1, vActual).length;
+    return n < 1 ? 1 : n;
+  }
+
+  /// Las bajas que cayeron desde [ingreso] hasta hoy, en orden.
+  ///
+  /// Sirve para decírselo al alumno: si no se le dice, ve "semestre 12" con
+  /// trece periodos encima y cree que el sistema contó mal.
+  List<String> bajasDesde(String ingreso) {
+    final vIngreso = valorPeriodo(ingreso);
+    final vActual = valorPeriodo(periodoActual);
+    final vistos = <int>{};
+    return [
+      for (final b in periodosDeBaja)
+        if (valorPeriodo(b) >= vIngreso &&
+            valorPeriodo(b) <= vActual &&
+            vistos.add(valorPeriodo(b)))
+          b,
+    ]..sort((a, b) => valorPeriodo(a).compareTo(valorPeriodo(b)));
+  }
+}
+
 /// El reloj del desfase: artículo 98 del Reglamento Interno del IPN.
 ///
 /// > *"Ningún alumno podrá cursar asignaturas o equivalentes que correspondan
@@ -130,6 +210,9 @@ class Adeudo {
 /// dictamen — **la hayas recursado o no**. Haber agotado el recursamiento no
 /// adelanta el reloj ni lo detiene; es otra cosa, y vive en [Adeudo.vuelta].
 ///
+/// Lo único que sí lo detiene es la baja temporal: ese periodo no se cursó y
+/// no cuenta. Por eso todo aquí recibe un [RelojEscolar].
+///
 /// TODO(gescolar): confirmar si "periodo escolar" aquí es el semestre o el
 /// nivel del plan. La primera mitad del artículo dice "asignaturas que
 /// **correspondan a** periodos escolares", que suena a nivel. Esto está
@@ -138,35 +221,79 @@ extension AdeudoCalculo on Adeudo {
   /// Cuántos periodos se pueden deber antes de caer en desfase.
   static const periodosDeGracia = 2;
 
-  /// Convierte un periodo del IPN ('25/2', '27/1') a un entero continuo.
-  static int valorPeriodo(String p) {
-    final partes = p.split('/');
-    if (partes.length < 2) return 0;
-    final anio = int.tryParse(partes[0]) ?? 0;
-    final sem = int.tryParse(partes[1]) ?? 0;
-    return anio * 2 + sem;
-  }
-
-  /// Cuántos periodos escolares han pasado desde que la reprobó.
-  int periodosTranscurridos(String periodoActual) {
-    final vActual = valorPeriodo(periodoActual);
-    final vRepro = valorPeriodo(periodoReprobada);
-    if (vActual <= 0 || vRepro <= 0) return 0;
-    return (vActual - vRepro).clamp(0, 99);
-  }
+  /// Cuántos periodos ha cursado desde que la reprobó, sin contar bajas.
+  int periodosTranscurridos(RelojEscolar reloj) =>
+      reloj.periodosDesde(periodoReprobada);
 
   /// Se pasó de los dos periodos del artículo 98: le toca dictamen.
-  bool enDesfase(String periodoActual) =>
-      periodosTranscurridos(periodoActual) > periodosDeGracia;
+  bool enDesfase(RelojEscolar reloj) =>
+      periodosTranscurridos(reloj) > periodosDeGracia;
 
   /// Cuántos periodos le quedan antes de caer en desfase. `0` = ya cayó.
   ///
   /// Sirve para avisarle antes y no cuando ya no hay nada que hacer, que es
   /// lo que pasa hoy: el alumno se entera en ventanilla.
-  int periodosParaDesfase(String periodoActual) {
-    final quedan =
-        periodosDeGracia + 1 - periodosTranscurridos(periodoActual);
+  int periodosParaDesfase(RelojEscolar reloj) {
+    final quedan = periodosDeGracia + 1 - periodosTranscurridos(reloj);
     return quedan < 0 ? 0 : quedan;
+  }
+}
+
+/// Cuánto tiempo le queda para terminar la carrera.
+///
+/// El límite es la duración del plan **más cuatro semestres**. Esos cuatro no
+/// se piden: el reglamento ya los da, así que mientras esté dentro de ellos no
+/// hay dictamen que tramitar ni botón que lo mande a uno. Solo pasado el
+/// límite le toca dictamen de extensión de tiempo.
+///
+/// Lo que se guarda en el catálogo es la duración, no el límite. Guardar el
+/// límite a mano fue lo que dejó un 10 que no salía de ningún lado.
+class Permanencia {
+  const Permanencia({
+    required this.semestreActual,
+    required this.duracionPlan,
+    this.bajas = const [],
+  });
+
+  /// Los semestres que el reglamento da encima de la duración del plan.
+  static const semestresExtra = 4;
+
+  /// En qué semestre va, contando el actual y sin contar las bajas.
+  final int semestreActual;
+
+  /// Cuántos semestres dura el plan. `null` mientras Gestión Escolar no lo
+  /// confirme: sin ese dato no se inventa un límite ni se avisa nada.
+  final int? duracionPlan;
+
+  /// Los periodos de baja temporal que no contaron.
+  final List<String> bajas;
+
+  /// El último semestre permitido. `null` si no hay duración confirmada.
+  int? get limite {
+    final d = duracionPlan;
+    return d == null ? null : d + semestresExtra;
+  }
+
+  /// Cuántos le quedan **después** del actual. `null` si no hay límite.
+  int? get restantes {
+    final l = limite;
+    return l == null ? null : l - semestreActual;
+  }
+
+  /// Ya pasó el límite: para reinscribirse necesita dictamen.
+  bool get excedido {
+    final r = restantes;
+    return r != null && r < 0;
+  }
+
+  /// Va en el último de los permitidos. Si no termina este, el siguiente ya
+  /// pide dictamen. Es el único momento en que sale el aviso.
+  bool get enUltimoSemestre => restantes == 0;
+
+  /// Ya terminó los del plan y va en los cuatro que da el reglamento.
+  bool get enSemestresExtra {
+    final d = duracionPlan;
+    return d != null && semestreActual > d && !excedido;
   }
 }
 
@@ -192,13 +319,12 @@ class Expediente {
   bool get estaCompleto => seccionesCompletas == totalSecciones;
 
   /// Las que se pasaron del artículo 98. Son las que piden dictamen.
-  List<Adeudo> adeudosEnDesfase(String periodoActual) =>
-      adeudos.where((a) => a.enDesfase(periodoActual)).toList();
+  List<Adeudo> adeudosEnDesfase(RelojEscolar reloj) =>
+      adeudos.where((a) => a.enDesfase(reloj)).toList();
 
   /// Las que todavía no se desfasan pero caen el periodo que entra.
-  List<Adeudo> adeudosPorDesfasarse(String periodoActual) => adeudos
-      .where((a) =>
-          !a.enDesfase(periodoActual) && a.periodosParaDesfase(periodoActual) <= 1)
+  List<Adeudo> adeudosPorDesfasarse(RelojEscolar reloj) => adeudos
+      .where((a) => !a.enDesfase(reloj) && a.periodosParaDesfase(reloj) <= 1)
       .toList();
 
   /// Las que está recursando este periodo: se la está jugando en esta vuelta.

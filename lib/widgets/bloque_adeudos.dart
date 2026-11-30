@@ -70,7 +70,7 @@ class _FilaAdeudo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desfasada = adeudo.enDesfase(DatosDemo.periodoActual);
+    final desfasada = adeudo.enDesfase(DatosDemo.reloj);
 
     return Container(
       padding: const EdgeInsets.fromLTRB(

@@ -146,11 +146,17 @@ class _DictamenScreenState extends State<DictamenScreen> {
             'autorice acreditar por E.T.S. $cuales, que adeudo desde hace '
             'más de dos periodos escolares.';
       case MotivoDictamen.tiempoReglamentario:
+        final p = DatosDemo.permanencia;
+        // La comisión cuenta igual que el sistema: si hubo baja, se le dice
+        // para que el número cuadre con el historial que tiene enfrente.
+        final sinBajas = p.bajas.isEmpty
+            ? ''
+            : ' sin contar ${p.bajas.length == 1 ? 'mi baja temporal' : 'mis bajas temporales'} '
+                'de ${p.bajas.join(', ')}';
         return 'Solicito a la Comisión de Situación Escolar una extensión de '
             'tiempo para concluir ${DatosDemo.carrera}. Ingresé en el periodo '
-            '${DatosDemo.periodoIngresoIpn} y llevo '
-            '${DatosDemo.semestresTranscurridos} semestres de los '
-            '${DatosDemo.semestresMaximosCarrera} reglamentarios.';
+            '${DatosDemo.periodoIngresoIpn} y voy en el semestre '
+            '${p.semestreActual}$sinBajas, de los ${p.limite} permitidos.';
     }
   }
 
@@ -167,7 +173,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
 
   /// Las que se pasaron de los dos periodos: son las que piden el dictamen.
   List<Adeudo> get _desfasadas =>
-      _adeudos.where((a) => a.enDesfase(DatosDemo.periodoActual)).toList();
+      _adeudos.where((a) => a.enDesfase(DatosDemo.reloj)).toList();
 
   int get _enDesfase => _desfasadas.length;
 
@@ -189,11 +195,12 @@ class _DictamenScreenState extends State<DictamenScreen> {
             'desde hace más de dos periodos escolares',
       );
     }
-    if (DatosDemo.requiereExtensionDeTiempo) {
+    final permanencia = DatosDemo.permanencia;
+    if (permanencia.excedido) {
       return (
         causa: Catalogos.causasCosie[1],
-        porque: 'llevas ${DatosDemo.semestresTranscurridos} semestres de los '
-            '${DatosDemo.semestresMaximosCarrera} reglamentarios',
+        porque: 'vas en el semestre ${permanencia.semestreActual} y el límite '
+            'es ${permanencia.limite}',
       );
     }
     if (DatosDemo.provieneDeBaja) {

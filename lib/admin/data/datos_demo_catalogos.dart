@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/catalogos.dart';
 import '../models/catalogo.dart';
 
 /// Los ocho catálogos de Gestión Escolar.
@@ -81,9 +82,12 @@ abstract final class DatosDemoCatalogos {
       campos: [
         CampoCatalogo(clave: 'nombre', etiqueta: 'Nombre'),
         CampoCatalogo(
-          clave: 'semestres_maximos',
-          etiqueta: 'Semestres Máximos',
-          ayuda: 'Duración/límite de semestres reglamentarios permitidos antes de requerir Dictamen de Extensión de Tiempo.',
+          clave: 'duracion',
+          etiqueta: 'Duración del plan',
+          tipo: TipoCampo.numero,
+          requerido: false,
+          ayuda: 'En semestres. El límite de permanencia sale solo: '
+              'duración + 4. Déjalo vacío si no está confirmada.',
         ),
       ],
     ),
@@ -266,7 +270,7 @@ abstract final class DatosDemoCatalogos {
     ],
     'carreras': [
       for (final c in carreras)
-        {'nombre': c, 'semestres_maximos': '10'},
+        {'nombre': c, 'duracion': '${Catalogos.duracionPlanDe(c) ?? ''}'},
     ],
     'niveles': [
       for (final c in carreras)

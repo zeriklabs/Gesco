@@ -545,12 +545,11 @@ class _TarjetaAlertaDictamen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desfasadas = expediente.adeudosEnDesfase(DatosDemo.periodoActual);
+    final desfasadas = expediente.adeudosEnDesfase(DatosDemo.reloj);
     final porDesfasarse =
-        expediente.adeudosPorDesfasarse(DatosDemo.periodoActual);
+        expediente.adeudosPorDesfasarse(DatosDemo.reloj);
     final recursando = expediente.adeudosEnRecursamiento;
-    final requiereExtension = DatosDemo.requiereExtensionDeTiempo;
-    final enRiesgoExtension = DatosDemo.enRiesgoExtensionDeTiempo;
+    final permanencia = DatosDemo.permanencia;
 
     // Cada aviso va en su propia tarjeta. Antes era un if/else que enseñaba
     // nada más el más grave, y los dos pueden pasar a la vez: te puedes
@@ -559,8 +558,10 @@ class _TarjetaAlertaDictamen extends StatelessWidget {
     // segundo hasta que resolvía el primero.
     final avisos = <Widget>[
       if (desfasadas.isNotEmpty) _AvisoDesfase(materias: desfasadas),
-      if (requiereExtension || enRiesgoExtension)
-        _AvisoPermanencia(yaSePaso: requiereExtension),
+      if (permanencia.excedido)
+        _AvisoPermanencia(permanencia: permanencia)
+      else if (permanencia.enUltimoSemestre)
+        _AvisoUltimoSemestre(permanencia: permanencia),
       // Estos dos solo cuando no hay desfase: si ya le toca dictamen por otra
       // materia, un recordatorio más estorba.
       if (desfasadas.isEmpty && porDesfasarse.isNotEmpty)
@@ -593,7 +594,7 @@ class _AvisoDesfase extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = materias.first;
-    final periodos = m.periodosTranscurridos(DatosDemo.periodoActual);
+    final periodos = m.periodosTranscurridos(DatosDemo.reloj);
 
     return _TarjetaAviso(
       critica: true,
@@ -651,41 +652,56 @@ class _AvisoPorDesfasarse extends StatelessWidget {
   }
 }
 
-/// Se le acaba —o ya se le acabó— el tiempo para terminar la carrera.
+/// Ya se pasó del límite de permanencia: le toca dictamen.
 class _AvisoPermanencia extends StatelessWidget {
-  const _AvisoPermanencia({required this.yaSePaso});
+  const _AvisoPermanencia({required this.permanencia});
 
-  /// `true` cuando ya rebasó el límite; `false` cuando está por rebasarlo.
-  final bool yaSePaso;
+  final Permanencia permanencia;
 
   @override
   Widget build(BuildContext context) {
-    final llevo = DatosDemo.semestresTranscurridos;
-    final max = DatosDemo.semestresMaximosCarrera;
-    final restantes = DatosDemo.semestresRestantes;
+    final p = permanencia;
 
     return _TarjetaAviso(
-      critica: yaSePaso,
-      icono: yaSePaso ? Icons.gavel_rounded : Icons.schedule_rounded,
-      titulo: yaSePaso
-          ? 'TE TOCA DICTAMEN DE EXTENSIÓN DE TIEMPO'
-          : 'TE QUEDA POCO TIEMPO',
-      subtitulo: yaSePaso
-          ? 'Ya pasaste tus $max semestres'
-          : restantes == 1
-              ? 'Te queda 1 semestre'
-              : 'Te quedan $restantes semestres',
-      detalle: yaSePaso
-          ? 'Llevas $llevo semestres y el máximo de ${DatosDemo.carrera} es '
-              '$max. Para reinscribirte necesitas que la comisión te dé una '
-              'extensión de tiempo.'
-          : 'Llevas $llevo de $max semestres. Si no terminas dentro del '
-              'límite, el siguiente paso es solicitar una extensión de '
-              'tiempo a la comisión.',
-      textoBoton: yaSePaso
-          ? 'Solicitar extensión de tiempo →'
-          : 'Ver cómo se pide la extensión →',
+      critica: true,
+      icono: Icons.gavel_rounded,
+      titulo: 'TE TOCA DICTAMEN DE EXTENSIÓN DE TIEMPO',
+      subtitulo: 'Ya pasaste tus ${p.limite} semestres',
+      detalle: 'Vas en el semestre ${p.semestreActual} y el máximo en '
+          '${DatosDemo.carrera} es ${p.limite}: los ${p.duracionPlan} del plan '
+          'más los ${Permanencia.semestresExtra} que da el reglamento. Para '
+          'reinscribirte necesitas que la comisión te dé una extensión de '
+          'tiempo.',
+      textoBoton: 'Solicitar extensión de tiempo →',
       motivo: MotivoDictamen.tiempoReglamentario,
+    );
+  }
+}
+
+/// Va en el último semestre de los permitidos.
+///
+/// Solo sale aquí, no antes: los cuatro semestres extra los da el reglamento
+/// solo, así que mientras esté dentro de ellos no hay nada que avisarle. Y no
+/// lleva botón por lo mismo: todavía no le toca pedir nada, y un botón al
+/// dictamen lo mandaría a tramitar algo que no necesita.
+class _AvisoUltimoSemestre extends StatelessWidget {
+  const _AvisoUltimoSemestre({required this.permanencia});
+
+  final Permanencia permanencia;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = permanencia;
+
+    return _TarjetaAviso(
+      critica: false,
+      icono: Icons.schedule_rounded,
+      titulo: 'ESTE ES TU ÚLTIMO SEMESTRE',
+      subtitulo: 'Vas en el ${p.semestreActual} de ${p.limite}',
+      detalle: 'Es el último de los ${Permanencia.semestresExtra} semestres '
+          'extra que da el reglamento. Si no terminas en este periodo, para '
+          'reinscribirte al siguiente vas a necesitar un dictamen de '
+          'extensión de tiempo.',
     );
   }
 }
@@ -832,6 +848,9 @@ class _TarjetaAviso extends StatelessWidget {
 }
 
 /// Tarjeta de tiempo de permanencia en la unidad académica.
+///
+/// Cuenta semestres cursados: los de baja temporal no entran, y se dice
+/// cuáles fueron para que el número no parezca un error.
 class _TarjetaPermanenciaEscolar extends StatelessWidget {
   const _TarjetaPermanenciaEscolar({required this.onIr});
 
@@ -839,11 +858,39 @@ class _TarjetaPermanenciaEscolar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final transcurridos = DatosDemo.semestresTranscurridos;
-    final maximos = DatosDemo.semestresMaximosCarrera;
-    final restantes = DatosDemo.semestresRestantes;
-    final progreso = (transcurridos / maximos).clamp(0.0, 1.0);
-    final requiereExt = DatosDemo.requiereExtensionDeTiempo;
+    final p = DatosDemo.permanencia;
+    final limite = p.limite;
+    final restantes = p.restantes;
+    final excedido = p.excedido;
+    final ultimo = p.enUltimoSemestre;
+
+    // Texto, fondo y color de la píldora de la esquina.
+    final (String, Color, Color) pildora;
+    if (excedido) {
+      pildora = ('EXCEDIDO', AppColors.danger, Colors.white);
+    } else if (limite == null) {
+      pildora = ('Por confirmar', AppColors.surfaceMuted, AppColors.inkSecondary);
+    } else if (ultimo) {
+      pildora = ('Último semestre', AppColors.dangerTint, AppColors.guinda);
+    } else {
+      pildora = (
+        restantes == 1 ? 'Queda 1 sem.' : 'Quedan $restantes sem.',
+        AppColors.surfaceMuted,
+        AppColors.inkSecondary,
+      );
+    }
+    final (textoPildora, fondoPildora, colorPildora) = pildora;
+
+    final bajas = p.bajas;
+    final notaBajas = bajas.isEmpty
+        ? null
+        : bajas.length == 1
+            ? 'Tu baja temporal de ${bajas.first} no cuenta.'
+            : 'Tus bajas temporales (${bajas.join(', ')}) no cuentan.';
+    final notaExtra = p.enSemestresExtra
+        ? 'Ya pasaste los ${p.duracionPlan} del plan; vas en los '
+            '${Permanencia.semestresExtra} extra, que no se piden.'
+        : null;
 
     return GescoCard(
       child: Column(
@@ -867,23 +914,13 @@ class _TarjetaPermanenciaEscolar extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
-                  color: requiereExt
-                      ? AppColors.danger
-                      : restantes <= 1
-                          ? AppColors.dangerTint
-                          : AppColors.surfaceMuted,
+                  color: fondoPildora,
                   borderRadius: BorderRadius.circular(AppRadius.xs),
                 ),
                 child: Text(
-                  requiereExt
-                      ? 'EXCEDIDO'
-                      : 'Quedan $restantes sem.',
+                  textoPildora,
                   style: AppTypography.pill.copyWith(
-                    color: requiereExt
-                        ? Colors.white
-                        : restantes <= 1
-                            ? AppColors.guinda
-                            : AppColors.inkSecondary,
+                    color: colorPildora,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -892,29 +929,46 @@ class _TarjetaPermanenciaEscolar extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            'Ingreso en periodo ${DatosDemo.periodoIngresoIpn} · '
-            'Semestre $transcurridos de $maximos permitidos en ${DatosDemo.carrera}',
+            limite == null
+                ? 'Ingreso en periodo ${DatosDemo.periodoIngresoIpn} · '
+                    'Semestre ${p.semestreActual} · El límite de '
+                    '${DatosDemo.carrera} está por confirmar'
+                : 'Ingreso en periodo ${DatosDemo.periodoIngresoIpn} · '
+                    'Semestre ${p.semestreActual} de $limite permitidos '
+                    '(${p.duracionPlan} del plan + ${Permanencia.semestresExtra})',
             style: AppTypography.bodySmall.copyWith(
               color: AppColors.inkSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
-          const SizedBox(height: AppSpacing.sm + 2),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.xs),
-            child: LinearProgressIndicator(
-              value: progreso,
-              minHeight: 8,
-              backgroundColor: AppColors.borderSubtle,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                requiereExt
-                    ? AppColors.danger
-                    : restantes <= 1
-                        ? AppColors.dorado
-                        : AppColors.guinda,
+          if (limite != null) ...[
+            const SizedBox(height: AppSpacing.sm + 2),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.xs),
+              child: LinearProgressIndicator(
+                value: (p.semestreActual / limite).clamp(0.0, 1.0),
+                minHeight: 8,
+                backgroundColor: AppColors.borderSubtle,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  excedido
+                      ? AppColors.danger
+                      : ultimo
+                          ? AppColors.dorado
+                          : AppColors.guinda,
+                ),
               ),
             ),
-          ),
+          ],
+          for (final nota in [notaExtra, notaBajas])
+            if (nota != null) ...[
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                nota,
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.inkSecondary,
+                ),
+              ),
+            ],
         ],
       ),
     );

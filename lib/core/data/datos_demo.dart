@@ -22,46 +22,44 @@ abstract final class DatosDemo {
   static const periodoLegible = 'Ago 2026 – Ene 2027';
 
   static const nombreAlumno = 'Ana Martínez';
-  static const boleta = '2023670000';
+  static const boleta = '2020670000';
   static const carrera = 'Ing. en Sistemas Computacionales';
   static const grupo = '8CM1';
 
   // Historial escolar. En el sistema actual el alumno lo teclea otra vez en
   // cada solicitud que lo pide; aquí sale del expediente.
-  static const periodoIngresoIpn = '23/1';
+  //
+  // Ana ingresó en 21/1 y tuvo una baja temporal en 24/2 a propósito: sin la
+  // baja iría en el semestre 13 y ya estaría excedida; con ella va en el 12 de
+  // 12, el último, que es el único en que sale el aviso de permanencia. La
+  // boleta y la fecha de nacimiento se movieron con el ingreso para que
+  // cuadren: la boleta empieza con el año en que entró.
+  static const periodoIngresoIpn = '21/1';
   static const ultimoPeriodoInscrito = '26/2';
   static const ultimoNivel = 'NIVEL III';
   static const ultimoGrupo = '8CM1';
 
-  /// Límite máximo de semestres permitidos dinámicamente según la carrera del alumno.
-  static int get semestresMaximosCarrera => Catalogos.semestresMaximosDe(carrera);
+  /// Periodos en que estuvo de baja temporal.
+  ///
+  /// Un periodo de baja no se cursa, así que no cuenta ni para el desfase ni
+  /// para la permanencia: el reloj se para.
+  /// TODO(backend): sale del historial del alumno.
+  static const periodosBajaTemporal = <String>['24/2'];
 
-  static int _valorPeriodo(String p) {
-    final partes = p.split('/');
-    if (partes.length < 2) return 0;
-    final a = int.tryParse(partes[0]) ?? 0;
-    final s = int.tryParse(partes[1]) ?? 0;
-    return a * 2 + s;
-  }
+  /// Con esto se cuentan el desfase y la permanencia. Todo lo que pregunte
+  /// "¿cuántos periodos lleva?" tiene que pasar por aquí, o se salta las
+  /// bajas.
+  static const reloj = RelojEscolar(
+    periodoActual: periodoActual,
+    periodosDeBaja: periodosBajaTemporal,
+  );
 
-  /// Semestres transcurridos en la unidad académica desde su ingreso.
-  static int get semestresTranscurridos {
-    final vActual = _valorPeriodo(periodoActual);
-    final vIngreso = _valorPeriodo(periodoIngresoIpn);
-    if (vActual <= 0 || vIngreso <= 0) return 1;
-    return (vActual - vIngreso) + 1;
-  }
-
-  /// Semestres reglamentarios restantes en su carrera.
-  static int get semestresRestantes =>
-      semestresMaximosCarrera - semestresTranscurridos;
-
-  /// Indica si el estudiante superó los semestres máximos permitidos en su carrera.
-  static bool get requiereExtensionDeTiempo => semestresRestantes < 0;
-
-  /// Indica si le queda 1 o 0 semestres antes de exceder el tiempo reglamentario.
-  static bool get enRiesgoExtensionDeTiempo =>
-      semestresRestantes >= 0 && semestresRestantes <= 1;
+  /// Cuánto le queda para terminar la carrera: duración del plan + 4.
+  static Permanencia get permanencia => Permanencia(
+        semestreActual: reloj.semestreDesde(periodoIngresoIpn),
+        duracionPlan: Catalogos.duracionPlanDe(carrera),
+        bajas: reloj.bajasDesde(periodoIngresoIpn),
+      );
 
   // Datos escolares que el dictamen usa para proponerle una causa al alumno.
   // Los captura él mismo en el paso 4 del registro.
@@ -77,7 +75,7 @@ abstract final class DatosDemo {
   /// siguen igual.
   ///
   /// TODO(backend): inventados. Ninguno sale de una persona real.
-  static const fechaNacimiento = '08 / Septiembre / 2004';
+  static const fechaNacimiento = '08 / Septiembre / 2002';
 
   /// Los datos personales que de verdad se revisan en la reinscripción.
   static final datosPersonales = <String, String>{

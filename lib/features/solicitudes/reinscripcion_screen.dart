@@ -137,9 +137,9 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
     _inicializarTutorControllers();
     final desfasadas =
         _adeudos
-        .where((a) => a.enDesfase(DatosDemo.periodoActual))
+        .where((a) => a.enDesfase(DatosDemo.reloj))
         .toList();
-    if (desfasadas.isNotEmpty || DatosDemo.requiereExtensionDeTiempo) {
+    if (desfasadas.isNotEmpty || DatosDemo.permanencia.excedido) {
       _tieneDictamenCosie = true;
       _esIrregular = true;
     }
@@ -1358,7 +1358,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
     final esDebajoMinima = _cargaReinscripcion == 'Debajo de la mínima';
     final desfasadas =
         _adeudos
-        .where((a) => a.enDesfase(DatosDemo.periodoActual))
+        .where((a) => a.enDesfase(DatosDemo.reloj))
         .toList();
 
     return Column(
@@ -1419,7 +1419,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
           const SizedBox(height: AppSpacing.md),
         ],
 
-        if (DatosDemo.requiereExtensionDeTiempo) ...[
+        if (DatosDemo.permanencia.excedido) ...[
           Container(
             padding: const EdgeInsets.all(AppSpacing.md),
             decoration: BoxDecoration(
@@ -1449,7 +1449,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Has cursado ${DatosDemo.semestresTranscurridos} semestres de los ${DatosDemo.semestresMaximosCarrera} máximos permitidos en ${DatosDemo.carrera}. '
+                        'Vas en el semestre ${DatosDemo.permanencia.semestreActual} y el máximo en ${DatosDemo.carrera} es ${DatosDemo.permanencia.limite}. '
                         'Por reglamento del IPN es obligatorio tramitar un Dictamen de Extensión de Tiempo ante el COSIE.',
                         style: AppTypography.bodySmall.copyWith(
                           color: AppColors.ink,

@@ -151,9 +151,9 @@ class _FilaAdeudo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final periodos = adeudo.periodosTranscurridos(DatosDemo.periodoActual);
-    final desfasada = adeudo.enDesfase(DatosDemo.periodoActual);
-    final faltan = adeudo.periodosParaDesfase(DatosDemo.periodoActual);
+    final periodos = adeudo.periodosTranscurridos(DatosDemo.reloj);
+    final desfasada = adeudo.enDesfase(DatosDemo.reloj);
+    final faltan = adeudo.periodosParaDesfase(DatosDemo.reloj);
 
     // El descuadre: el expediente dice que no la ha recursado, pero la trae
     // inscrita como recursamiento en el GE-01. No lo corregimos solos.
@@ -450,11 +450,11 @@ class _TarjetaCuentas extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final desfasadas =
-        adeudos.where((a) => a.enDesfase(DatosDemo.periodoActual)).length;
+        adeudos.where((a) => a.enDesfase(DatosDemo.reloj)).length;
     final ultimoPeriodo = adeudos
         .where((a) =>
-            !a.enDesfase(DatosDemo.periodoActual) &&
-            a.periodosParaDesfase(DatosDemo.periodoActual) == 1)
+            !a.enDesfase(DatosDemo.reloj) &&
+            a.periodosParaDesfase(DatosDemo.reloj) == 1)
         .length;
     final recursando = adeudos.where((a) => a.enRecursamiento).length;
 

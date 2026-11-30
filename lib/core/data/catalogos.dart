@@ -52,20 +52,38 @@ abstract final class Catalogos {
     'ING. EN INTELIGENCIA ARTIFICIAL',
   ];
 
-  /// Límite máximo de semestres permitidos por programa académico (configurable por el administrador).
-  static const _semestresMaximosPorCarrera = <String, int>{
-    'ING. EN SISTEMAS COMPUTACIONALES': 10,
-    'ING. AMBIENTAL': 10,
-    'ING. MECATRÓNICA': 10,
-    'ING. EN ALIMENTOS': 10,
-    'ING. METALÚRGICA': 10,
-    'ING. EN INTELIGENCIA ARTIFICIAL': 10,
+  /// Cuántos semestres dura el plan de cada carrera.
+  ///
+  /// Se guarda la duración y no el límite: el límite de permanencia es
+  /// duración + 4 y lo calcula `Permanencia`. Antes aquí venía el límite
+  /// tecleado, un 10 para todas, y estaba mal.
+  ///
+  /// Del Excel de Gestión Escolar: IA, Sistemas 2020, Alimentos, Ambiental y
+  /// Metalurgia 2015 duran 8 → límite 12.
+  ///
+  /// TODO(gescolar): Mecatrónica viene en el Excel sin la columna de
+  /// semestres por nivel. Queda en `null` y la app no le enseña límite ni
+  /// avisos hasta confirmarla. Lo mismo Sistemas 2009: aquí Sistemas vale por
+  /// el plan 2020. Si el 2009 resulta distinto, la duración tiene que bajar
+  /// de la carrera al plan.
+  static const _duracionPlanPorCarrera = <String, int?>{
+    'ING. EN SISTEMAS COMPUTACIONALES': 8,
+    'ING. AMBIENTAL': 8,
+    'ING. MECATRÓNICA': null,
+    'ING. EN ALIMENTOS': 8,
+    'ING. METALÚRGICA': 8,
+    'ING. EN INTELIGENCIA ARTIFICIAL': 8,
   };
 
-  /// Devuelve los semestres máximos permitidos para la carrera especificada.
-  static int semestresMaximosDe(String? carrera) {
-    if (carrera == null || carrera.isEmpty) return 10;
-    return _semestresMaximosPorCarrera[carrera] ?? 10;
+  /// Cuántos semestres dura el plan de [carrera]. `null` si no está
+  /// confirmado o la carrera no está en el catálogo.
+  ///
+  /// No distingue mayúsculas: el expediente trae "Ing. en Sistemas…" y el
+  /// catálogo la tiene en mayúsculas. Con la comparación exacta nunca la
+  /// encontraba y siempre caía en el valor de respaldo.
+  static int? duracionPlanDe(String? carrera) {
+    if (carrera == null || carrera.trim().isEmpty) return null;
+    return _duracionPlanPorCarrera[carrera.trim().toUpperCase()];
   }
 
   /// Planes de estudio correspondientes a cada carrera (ej. Sistemas 2020, Ambiental 2009).
