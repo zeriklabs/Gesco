@@ -191,9 +191,9 @@ class RelojEscolar {
 
   /// Si no se inscribió en el periodo inmediato anterior al actual.
   ///
-  /// Es la causa "No me inscribí el periodo pasado". Basta comparar: si el
-  /// último periodo en que se inscribió es más viejo que el anterior, se lo
-  /// saltó.
+  /// Es la causa "No se inscribió en el periodo inmediato anterior". Basta
+  /// comparar: si el último periodo en que se inscribió es más viejo que el
+  /// anterior, se lo saltó.
   bool noSeInscribioAlAnterior(String ultimoInscrito) {
     final vUltimo = valorPeriodo(ultimoInscrito);
     final vActual = valorPeriodo(periodoActual);

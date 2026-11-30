@@ -220,7 +220,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
             '${reloj.periodoAnterior}',
       );
     }
-    // "Se me pasó el plazo de reinscripción" no se puede proponer: los
+    // "Se le pasó el plazo de reinscripción" no se puede proponer: los
     // periodos todavía no tienen fecha de inicio y fin como campos.
     if (DatosDemo.tipoCarga.toUpperCase().contains('DEBAJO')) {
       return (

@@ -208,6 +208,10 @@ abstract final class Catalogos {
   // dictamen; en las capturas no se alcanzó a leer completo. Estas son las
   // causas que contempla el reglamento, pero hay que confirmarlas: una causa
   // mal elegida cambia el dictamen que emite la comisión.
+  //
+  // Van en tercera persona, como las del sistema real: este texto acaba
+  // impreso en el dictamen. Las dos que se agregaron el 30 nov 2026 también
+  // están pendientes de confirmar con el departamento, redacción incluida.
 
   /// Agotó el recursamiento o se desfasó (artículo 98).
   static const causaAgotoOportunidades =
@@ -225,14 +229,15 @@ abstract final class Catalogos {
   ///
   /// El sistema la detecta solo: el último periodo inscrito es más viejo que
   /// el inmediato anterior al actual.
-  static const causaNoInscripcion = 'No me inscribí el periodo pasado';
+  static const causaNoInscripcion =
+      'No se inscribió en el periodo inmediato anterior';
 
   /// Texto del dictamen: `reinscripción extemporánea`.
   ///
   /// Esta la elige el alumno a mano. Para detectarla hacen falta las fechas
   /// de inicio y fin del periodo como campos, y hoy viven dentro del nombre
   /// ('27/1 (AGO 2026 - ENE 2027)').
-  static const causaExtemporanea = 'Se me pasó el plazo de reinscripción';
+  static const causaExtemporanea = 'Se le pasó el plazo de reinscripción';
 
   /// La que abre el campo de "especifica cuál".
   static const causaOtra = 'Otra';
