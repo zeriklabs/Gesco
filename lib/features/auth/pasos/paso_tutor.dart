@@ -104,7 +104,7 @@ class _PasoTutorState extends State<PasoTutor> {
               GescoTextField(
                 label: 'Teléfono celular',
                 controller: d.tutorTelefonoCelular,
-                hintText: '458-989-7969',
+                hintText: '000-000-0000',
                 isRequired: true,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [LengthLimitingTextInputFormatter(14)],

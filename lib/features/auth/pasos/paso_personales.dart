@@ -92,7 +92,7 @@ class _PasoPersonalesState extends State<PasoPersonales> {
           GescoTextField(
             label: 'CURP',
             controller: d.curp,
-            hintText: 'GATG040822HZSRRLA7',
+            hintText: 'XXXX000000HZSXXXX0',
             helperText:
                 'De aquí salen tu RFC, tu fecha de nacimiento y tu '
                 'estado de nacimiento.',
@@ -204,7 +204,7 @@ class _PasoPersonalesState extends State<PasoPersonales> {
               GescoTextField(
                 label: 'Teléfono celular',
                 controller: d.telefonoCelular,
-                hintText: '492-123-8504',
+                hintText: '000-000-0000',
                 isRequired: true,
                 keyboardType: TextInputType.phone,
                 inputFormatters: [LengthLimitingTextInputFormatter(14)],
@@ -230,7 +230,7 @@ class _PasoPersonalesState extends State<PasoPersonales> {
               GescoTextField(
                 label: 'Código postal',
                 controller: d.codigoPostal,
-                hintText: '98718',
+                hintText: '00000',
                 isRequired: true,
                 keyboardType: TextInputType.number,
                 inputFormatters: [
