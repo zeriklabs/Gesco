@@ -16,6 +16,7 @@ import '../../widgets/gesco_select.dart';
 import '../../widgets/gesco_text_field.dart';
 import '../../widgets/status_pill.dart';
 import '../../widgets/subir_archivo.dart';
+import '../adeudos/adeudos_screen.dart';
 import '../solicitudes/baja_escuela_screen.dart';
 import '../solicitudes/dictamen_screen.dart';
 
@@ -88,71 +89,12 @@ class _CompletarDatosEscolaresScreenState
     super.dispose();
   }
 
-  void _agregarAdeudoModal() {
-    final materiaCtrl = TextEditingController();
-    String nivel = 'NIVEL II';
-    final periodoCtrl = TextEditingController(text: DatosDemo.periodoActual);
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setModalState) => AlertDialog(
-          title: Text('Agregar materia reprobada', style: AppTypography.titleLarge),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                GescoTextField(
-                  label: 'Unidad de aprendizaje (Materia)',
-                  controller: materiaCtrl,
-                  isRequired: true,
-                  textCapitalization: TextCapitalization.words,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                GescoSelect<String>(
-                  label: 'Nivel',
-                  isRequired: true,
-                  opciones: const ['NIVEL I', 'NIVEL II', 'NIVEL III', 'NIVEL IV'],
-                  value: nivel,
-                  onChanged: (v) => setModalState(() => nivel = v ?? nivel),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                GescoTextField(
-                  label: 'Periodo en que la reprobaste',
-                  controller: periodoCtrl,
-                  hintText: '26/2',
-                  isRequired: true,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('Cancelar'),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (materiaCtrl.text.trim().isEmpty) return;
-                setState(() {
-                  _adeudos.add(
-                    Adeudo(
-                      unidadAprendizaje: materiaCtrl.text.trim(),
-                      nivel: nivel,
-                      periodoReprobada: periodoCtrl.text.trim(),
-                    ),
-                  );
-                });
-                Navigator.of(ctx).pop();
-              },
-              style: FilledButton.styleFrom(backgroundColor: AppColors.guinda),
-              child: const Text('Agregar'),
-            ),
-          ],
-        ),
-      ),
-    );
+  /// El mismo formulario de adeudos que el resto de la app (`pedirAdeudo`).
+  /// Aquí había una copia del diálogo viejo, que no validaba.
+  Future<void> _agregarAdeudoModal() async {
+    final nuevo = await pedirAdeudo(context);
+    if (nuevo == null || !mounted) return;
+    setState(() => _adeudos.add(nuevo));
   }
 
   void _guardar() {

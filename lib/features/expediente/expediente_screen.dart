@@ -10,9 +10,8 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../widgets/bloque_adeudos.dart';
 import '../../widgets/gesco_card.dart';
-import '../../widgets/gesco_select.dart';
-import '../../widgets/gesco_text_field.dart';
 import '../../widgets/status_pill.dart';
+import '../adeudos/adeudos_screen.dart';
 import 'completar_datos_escolares_screen.dart';
 import 'editar_seccion_dialog.dart';
 
@@ -490,76 +489,15 @@ void _mostrarModalEditarAdeudos(BuildContext context, VoidCallback onActualizar)
       builder: (ctx, setModalState) {
         final mq = MediaQuery.of(ctx);
 
-        void agregarAdeudo() {
-          final materiaCtrl = TextEditingController();
-          String nivel = 'NIVEL II';
-          final periodoCtrl = TextEditingController(text: DatosDemo.periodoActual);
-
-          showDialog(
-            context: ctx,
-            builder: (dialogCtx) => StatefulBuilder(
-              builder: (dialogCtx, setDialogState) => AlertDialog(
-                title: Text('Agregar materia reprobada',
-                    style: AppTypography.titleLarge),
-                content: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      GescoTextField(
-                        label: 'Unidad de aprendizaje (Materia)',
-                        controller: materiaCtrl,
-                        isRequired: true,
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      GescoSelect<String>(
-                        label: 'Nivel',
-                        value: nivel,
-                        opciones: const [
-                          'NIVEL I',
-                          'NIVEL II',
-                          'NIVEL III',
-                          'NIVEL IV'
-                        ],
-                        onChanged: (v) => setDialogState(() => nivel = v ?? nivel),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      GescoTextField(
-                        label: 'Periodo en que la reprobaste',
-                        controller: periodoCtrl,
-                        isRequired: true,
-                      ),
-                    ],
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(dialogCtx).pop(),
-                    child: const Text('Cancelar'),
-                  ),
-                  FilledButton(
-                    onPressed: () {
-                      if (materiaCtrl.text.trim().isEmpty) return;
-                      setModalState(() {
-                        DatosDemo.adeudos.add(
-                          Adeudo(
-                            unidadAprendizaje: materiaCtrl.text.trim(),
-                            nivel: nivel,
-                            periodoReprobada: periodoCtrl.text.trim(),
-                          ),
-                        );
-                      });
-                      onActualizar();
-                      Navigator.of(dialogCtx).pop();
-                    },
-                    style:
-                        FilledButton.styleFrom(backgroundColor: AppColors.guinda),
-                    child: const Text('Agregar'),
-                  ),
-                ],
-              ),
-            ),
-          );
+        // El mismo formulario que usa el dictamen: pregunta si ya la
+        // recursaste y cruza con lo inscrito en el GE-01. Aquí había uno
+        // propio que no validaba —con la materia vacía no pasaba nada— y
+        // dejaba escribir cualquier periodo, incluso uno que no ha ocurrido.
+        Future<void> agregarAdeudo() async {
+          final nuevo = await pedirAdeudo(ctx);
+          if (nuevo == null) return;
+          setModalState(() => DatosDemo.adeudos.add(nuevo));
+          onActualizar();
         }
 
         return Container(
