@@ -83,10 +83,10 @@ class _EditarSeccionDialogState extends State<EditarSeccionDialog> {
     _paternoCtrl = TextEditingController(text: 'Martínez');
     _maternoCtrl = TextEditingController(text: 'Reyes');
     _celularCtrl = TextEditingController(
-      text: DatosDemo.datosPersonales['Celular'] ?? '492 100 2030',
+      text: DatosDemo.datosPersonales['Celular'] ?? '000 000 0000',
     );
     _fijoCtrl = TextEditingController(
-      text: DatosDemo.datosPersonales['Teléfono fijo'] ?? '492 955 1010',
+      text: DatosDemo.datosPersonales['Teléfono fijo'] ?? '000 000 0000',
     );
     _cpCtrl = TextEditingController(
       text: DatosDemo.domicilioActual['C.P.'] ?? '98000',
@@ -120,10 +120,10 @@ class _EditarSeccionDialogState extends State<EditarSeccionDialog> {
     _tutorMaternoCtrl = TextEditingController(text: 'Luna');
     _tutorOcupacionCtrl = TextEditingController(text: 'Hogar');
     _tutorCelularCtrl = TextEditingController(
-      text: DatosDemo.datosTutor['Teléfono del tutor'] ?? '492 921 5544',
+      text: DatosDemo.datosTutor['Teléfono del tutor'] ?? '000 000 0000',
     );
     _tutorCorreoCtrl = TextEditingController(
-      text: DatosDemo.datosTutor['Correo del tutor'] ?? 'rosa.reyes@gmail.com',
+      text: DatosDemo.datosTutor['Correo del tutor'] ?? 'tutor@example.com',
     );
     _tutorCpCtrl = TextEditingController(text: '98000');
     _tutorEstadoCtrl = TextEditingController(text: 'Zacatecas');
@@ -728,7 +728,7 @@ class _EditarSeccionDialogState extends State<EditarSeccionDialog> {
           GescoTextField(
             label: 'Datos de la empresa / empleador',
             controller: _datosTrabajoCtrl,
-            hintText: 'Ej. Empresa S.A. de C.V. - Tel. 492 900 1122',
+            hintText: 'Ej. Empresa S.A. de C.V. - Tel. 000 000 0000',
             isRequired: true,
           ),
         ],

@@ -1,12 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gesco/core/utils/curp.dart';
 
-/// CURP sintéticos: están construidos para que cuadre el dígito verificador,
-/// pero no corresponden a ninguna persona. No metas CURP reales aquí — el
-/// repositorio es público.
-const curpZacatecas = 'PEGA900215HZSRRL08';
-const curpCdmx2005 = 'LOMA050330MDFPRSA1';
-const curpJalisco = 'ROVE991112HJCDRD58';
+/// CURP de relleno: las letras son XXXX/AAAA y el dígito verificador está
+/// calculado para que la prueba los acepte. Ninguno le puede tocar a alguien:
+/// las posiciones 14 a 16 son consonantes internas del nombre y una A ahí no
+/// sale nunca. No metas CURP reales ni "plausibles" — el repositorio es público.
+const curpZacatecas = 'XXXX900215HZSAAA01';
+const curpCdmx2005 = 'AAAA050330MDFAAAA5';
+const curpJalisco = 'AAAA991112HJCAAA05';
 
 void main() {
   group('Curp.esValido', () {
@@ -21,29 +22,29 @@ void main() {
     });
 
     test('rechaza longitud incorrecta', () {
-      expect(Curp.esValido('PEGA900215HZSRRL0'), isFalse);
-      expect(Curp.esValido('PEGA900215HZSRRL089'), isFalse);
+      expect(Curp.esValido('XXXX900215HZSAAA0'), isFalse);
+      expect(Curp.esValido('XXXX900215HZSAAA019'), isFalse);
       expect(Curp.esValido(''), isFalse);
     });
 
     test('rechaza un dígito verificador que no cuadra', () {
       // Mismo CURP con el último dígito cambiado.
-      expect(Curp.esValido('PEGA900215HZSRRL09'), isFalse);
+      expect(Curp.esValido('XXXX900215HZSAAA02'), isFalse);
     });
 
     test('rechaza entidades que no existen', () {
-      expect(Curp.esValido('PEGA900215HXXRRL08'), isFalse);
+      expect(Curp.esValido('XXXX900215HXXAAA01'), isFalse);
     });
 
     test('rechaza fechas imposibles', () {
-      expect(Curp.esValido('PEGA900231HZSRRL08'), isFalse); // 31 de febrero
-      expect(Curp.esValido('PEGA901315HZSRRL08'), isFalse); // mes 13
+      expect(Curp.esValido('XXXX900231HZSAAA01'), isFalse); // 31 de febrero
+      expect(Curp.esValido('XXXX901315HZSAAA01'), isFalse); // mes 13
     });
   });
 
   group('Curp.analizar', () {
     test('saca el RFC de los primeros 10 caracteres', () {
-      expect(Curp.analizar(curpZacatecas)!.rfc, 'PEGA900215');
+      expect(Curp.analizar(curpZacatecas)!.rfc, 'XXXX900215');
     });
 
     test('saca el estado de nacimiento', () {

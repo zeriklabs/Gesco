@@ -81,8 +81,8 @@ abstract final class DatosDemo {
   static final datosPersonales = <String, String>{
     'Género': 'Femenino',
     'Estado civil': 'Soltero/a',
-    'Teléfono fijo': '492 955 1010',
-    'Celular': '492 100 2030',
+    'Teléfono fijo': '000 000 0000',
+    'Celular': '000 000 0000',
     '¿Trabajas?': 'No',
   };
 
@@ -100,8 +100,8 @@ abstract final class DatosDemo {
   static final datosTutor = <String, String>{
     'Nombre del tutor': 'Rosa Reyes Luna',
     'Parentesco': 'Madre',
-    'Teléfono del tutor': '492 921 5544',
-    'Correo del tutor': 'rosa.reyes@gmail.com',
+    'Teléfono del tutor': '000 000 0000',
+    'Correo del tutor': 'tutor@example.com',
     'Domicilio del tutor': 'Mismo que el alumno',
   };
 

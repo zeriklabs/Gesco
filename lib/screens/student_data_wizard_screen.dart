@@ -32,12 +32,12 @@ class _StudentDataWizardScreenState extends State<StudentDataWizardScreen> {
   final TextEditingController _apellidoPaternoController = TextEditingController(text: 'Hernández');
   final TextEditingController _apellidoMaternoController = TextEditingController(text: 'Pérez');
   final TextEditingController _boletaController = TextEditingController(text: '2024630001');
-  final TextEditingController _curpController = TextEditingController(text: 'HEPA040125HDFRZR09');
+  final TextEditingController _curpController = TextEditingController(text: 'XXXX000000HDFXXXX0');
   final TextEditingController _fechaNacimientoController = TextEditingController(text: '25/01/2004');
   final String _estadoNacimientoOficial = 'Ciudad de México';
 
   // DATOS MODIFICABLES (Contacto, Domicilio, Tutor, etc.)
-  final TextEditingController _correoController = TextEditingController(text: 'ahernandezp2024@alumno.ipn.mx');
+  final TextEditingController _correoController = TextEditingController(text: 'alumno@example.com');
   final TextEditingController _celularController = TextEditingController(text: '55 1234 5678');
   final TextEditingController _telefonoFijoController = TextEditingController(text: '55 8765 4321');
   String _estadoCivilSeleccionado = 'Soltero(a)';

@@ -41,13 +41,13 @@ void main() {
 
   group('Validators.telefono', () {
     test('acepta 10 dígitos con o sin guiones', () {
-      expect(Validators.telefono('4929237969'), isNull);
-      expect(Validators.telefono('492-923-7969'), isNull);
-      expect(Validators.telefono('492 923 7969'), isNull);
+      expect(Validators.telefono('0000000000'), isNull);
+      expect(Validators.telefono('000-000-0000'), isNull);
+      expect(Validators.telefono('000 000 0000'), isNull);
     });
 
     test('dice cuántos dígitos lleva', () {
-      expect(Validators.telefono('492-123-850'), contains('llevas 9'));
+      expect(Validators.telefono('000-000-000'), contains('llevas 9'));
     });
 
     test('permite vacío cuando es opcional', () {
@@ -111,9 +111,9 @@ void main() {
 
   group('Validators.codigoPostal', () {
     test('pide exactamente 5 dígitos', () {
-      expect(Validators.codigoPostal('98718'), isNull);
-      expect(Validators.codigoPostal('9871'), isNotNull);
-      expect(Validators.codigoPostal('987180'), isNotNull);
+      expect(Validators.codigoPostal('00000'), isNull);
+      expect(Validators.codigoPostal('0000'), isNotNull);
+      expect(Validators.codigoPostal('000000'), isNotNull);
     });
   });
 }

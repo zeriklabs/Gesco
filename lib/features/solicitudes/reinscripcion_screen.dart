@@ -123,7 +123,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
   TextEditingController get _datosTrabajoController =>
       _editandoPersonales['Datos del trabajo'] ??= TextEditingController(
         text: DatosDemo.datosPersonales['Datos del trabajo'] ??
-            'Empresa S.A. de C.V. - Av. Central 456, Tel. 492 900 1122',
+            'Empresa S.A. de C.V. - Av. Central 456, Tel. 000 000 0000',
       );
 
   /// Controllers para los campos del tutor si cambiaron.
@@ -167,9 +167,9 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
           TextEditingController(text: 'Luna');
       _tutorControllers['Ocupación'] = TextEditingController(text: 'Hogar');
       _tutorControllers['Teléfono celular'] =
-          TextEditingController(text: '492 921 5544');
+          TextEditingController(text: '000 000 0000');
       _tutorControllers['Correo del tutor'] =
-          TextEditingController(text: 'rosa.reyes@gmail.com');
+          TextEditingController(text: 'tutor@example.com');
       _tutorControllers['C.P. Tutor'] = TextEditingController(text: '98000');
       _tutorControllers['Estado Tutor'] =
           TextEditingController(text: 'Zacatecas');
@@ -1866,8 +1866,8 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
           ? (DatosDemo.datosTutor['Parentesco'] ?? 'MADRE')
           : _tutorParentesco,
       tutorTelefono: _mismoTutor
-          ? (DatosDemo.datosTutor['Teléfono del tutor'] ?? '492 921 5544')
-          : (_tutorControllers['Teléfono celular']?.text ?? '492 921 5544'),
+          ? (DatosDemo.datosTutor['Teléfono del tutor'] ?? '000 000 0000')
+          : (_tutorControllers['Teléfono celular']?.text ?? '000 000 0000'),
       mismoTutor: _mismoTutor,
     );
 
@@ -2620,11 +2620,11 @@ class _HojaUnica extends StatelessWidget {
         Row(
           children: [
             Expanded(
-              child: _CampoDoc(etiqueta: 'CURP', valor: 'MARA040908MDFRYS01'),
+              child: _CampoDoc(etiqueta: 'CURP', valor: 'XXXX000000MZSXXXX0'),
             ),
             const SizedBox(width: 6),
             Expanded(
-              child: _CampoDoc(etiqueta: 'RFC', valor: 'MARA0409081H2'),
+              child: _CampoDoc(etiqueta: 'RFC', valor: 'XXXX000000XXX'),
             ),
           ],
         ),
@@ -2687,9 +2687,9 @@ class _HojaUnica extends StatelessWidget {
         const SizedBox(height: 3),
         _FilaCampos(
           valores: [
-            '492 100 2030',
-            '492 955 1010',
-            'amartinez@ipn.mx',
+            '000 000 0000',
+            '000 000 0000',
+            'alumno@example.com',
           ],
           etiquetas: [
             'TELÉFONO CELULAR',
@@ -2781,8 +2781,8 @@ class _HojaUnica extends StatelessWidget {
         _FilaCampos(
           valores: [
             widget.tutorTelefono,
-            '492 921 5544',
-            'rosa.reyes@gmail.com',
+            '000 000 0000',
+            'tutor@example.com',
           ],
           etiquetas: [
             'TELÉFONO CELULAR',
