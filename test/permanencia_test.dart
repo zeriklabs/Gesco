@@ -141,15 +141,43 @@ void main() {
   });
 
   group('Catalogos.causasCosie', () {
-    test('las dos nuevas están antes de Otra y no movieron las de antes', () {
-      final c = Catalogos.causasCosie;
+    const conNombre = [
+      Catalogos.causaAgotoOportunidades,
+      Catalogos.causaExcedioTiempo,
+      Catalogos.causaCargaMinima,
+      Catalogos.causaReingresoBaja,
+      Catalogos.causaNoInscripcion,
+      Catalogos.causaExtemporanea,
+      Catalogos.causaOtra,
+    ];
+
+    test('cada causa con nombre está en el desplegable, una sola vez', () {
+      for (final c in conNombre) {
+        expect(
+          Catalogos.causasCosie.where((x) => x == c).length,
+          1,
+          reason: c,
+        );
+      }
+    });
+
+    test('el desplegable no trae causas sin nombre', () {
+      expect(Catalogos.causasCosie.toSet(), conNombre.toSet());
+    });
+
+    test('la de extensión de tiempo se queda como está', () {
       expect(
-        c[1],
+        Catalogos.causaExcedioTiempo,
         'Excedió el tiempo reglamentario para concluir el programa',
       );
-      expect(c[4], Catalogos.causaNoInscripcion);
-      expect(c[5], Catalogos.causaExtemporanea);
-      expect(c.last, 'Otra');
+    });
+
+    test('el motivo que se prellena desde el desfase existe', () {
+      expect(
+        Catalogos.motivosFueraReglamento,
+        contains(Catalogos.motivoReproboMaterias),
+      );
+      expect(Catalogos.motivosFueraReglamento, contains(Catalogos.motivoOtro));
     });
   });
 }

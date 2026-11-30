@@ -196,25 +196,30 @@ abstract final class Catalogos {
     'Otro',
   ];
 
-  /// Por qué el alumno acude a la Comisión de Situación Escolar.
-  ///
-  /// TODO(gescolar): el catálogo real está en el desplegable de la solicitud de
-  /// dictamen; en las capturas no se alcanzó a leer completo. Estas son las
-  /// causas que contempla el reglamento, pero hay que confirmarlas: una causa
-  /// mal elegida cambia el dictamen que emite la comisión.
-  ///
-  /// El orden importa: el dictamen las toma por posición. Las nuevas van
-  /// antes de 'Otra' para no mover las de antes.
-  static const causasCosie = <String>[
-    'Agotó las oportunidades para acreditar una unidad de aprendizaje',
-    // Es la de la extensión de tiempo. Confirmado el 30 nov 2026: se queda.
-    'Excedió el tiempo reglamentario para concluir el programa',
-    'No cumple con la carga mínima de créditos',
-    'Solicita reingreso después de una baja',
-    causaNoInscripcion,
-    causaExtemporanea,
-    'Otra',
-  ];
+  // === Causas por las que se acude a COSIE ==================================
+  //
+  // Cada causa tiene nombre propio y el código usa el nombre, nunca la
+  // posición. Antes la propuesta automática y el prellenado desde los avisos
+  // las tomaban por índice (la primera, la segunda…): reordenar la lista o
+  // meter una en medio hacía que se propusiera la causa equivocada sin que
+  // nada tronara, y salía mal impresa en el dictamen.
+  //
+  // TODO(gescolar): el catálogo real está en el desplegable de la solicitud de
+  // dictamen; en las capturas no se alcanzó a leer completo. Estas son las
+  // causas que contempla el reglamento, pero hay que confirmarlas: una causa
+  // mal elegida cambia el dictamen que emite la comisión.
+
+  /// Agotó el recursamiento o se desfasó (artículo 98).
+  static const causaAgotoOportunidades =
+      'Agotó las oportunidades para acreditar una unidad de aprendizaje';
+
+  /// La de la extensión de tiempo. Confirmado el 30 nov 2026: se queda así.
+  static const causaExcedioTiempo =
+      'Excedió el tiempo reglamentario para concluir el programa';
+
+  static const causaCargaMinima = 'No cumple con la carga mínima de créditos';
+
+  static const causaReingresoBaja = 'Solicita reingreso después de una baja';
 
   /// Texto del dictamen: `regular no inscripción p.e. inmediato`.
   ///
@@ -229,16 +234,42 @@ abstract final class Catalogos {
   /// ('27/1 (AGO 2026 - ENE 2027)').
   static const causaExtemporanea = 'Se me pasó el plazo de reinscripción';
 
-  /// Qué lo dejó fuera del reglamento.
+  /// La que abre el campo de "especifica cuál".
+  static const causaOtra = 'Otra';
+
+  /// Las causas, para llenar el desplegable y nada más.
   ///
-  /// TODO(gescolar): mismo caso que [causasCosie], confirmar contra el sistema.
+  /// El orden es solo el que ve el alumno. Nadie la lee por posición: para
+  /// referirse a una causa se usa su constante.
+  static const causasCosie = <String>[
+    causaAgotoOportunidades,
+    causaExcedioTiempo,
+    causaCargaMinima,
+    causaReingresoBaja,
+    causaNoInscripcion,
+    causaExtemporanea,
+    causaOtra,
+  ];
+
+  // === Qué lo dejó fuera del reglamento =====================================
+
+  /// El que se prellena cuando llega desde el aviso de una materia desfasada.
+  static const motivoReproboMaterias = 'Reprobó unidades de aprendizaje';
+
+  /// El que abre el campo de "especifica cuál".
+  static const motivoOtro = 'Otra';
+
+  /// Los motivos, para el desplegable. Igual que [causasCosie]: nadie los lee
+  /// por posición.
+  ///
+  /// TODO(gescolar): confirmar contra el sistema, igual que las causas.
   static const motivosFueraReglamento = <String>[
-    'Reprobó unidades de aprendizaje',
+    motivoReproboMaterias,
     'Problemas de salud',
     'Problemas económicos',
     'Problemas familiares',
     'Trabajo u horario incompatible',
-    'Otra',
+    motivoOtro,
   ];
 
   static final Map<String, List<String>> _municipiosCache = {};

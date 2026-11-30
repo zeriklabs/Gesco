@@ -120,11 +120,11 @@ class _DictamenScreenState extends State<DictamenScreen> {
     // contestada para no preguntarle en el paso 2 lo que acaba de contestar
     // al picarle al aviso.
     _causa = switch (motivo) {
-      MotivoDictamen.desfase => Catalogos.causasCosie[0],
-      MotivoDictamen.tiempoReglamentario => Catalogos.causasCosie[1],
+      MotivoDictamen.desfase => Catalogos.causaAgotoOportunidades,
+      MotivoDictamen.tiempoReglamentario => Catalogos.causaExcedioTiempo,
     };
     _motivo = switch (motivo) {
-      MotivoDictamen.desfase => Catalogos.motivosFueraReglamento[0],
+      MotivoDictamen.desfase => Catalogos.motivoReproboMaterias,
       MotivoDictamen.tiempoReglamentario => null,
     };
     _respondioPropuesta = true;
@@ -190,7 +190,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
   Sugerencia? get _sugerencia {
     if (_enDesfase > 0) {
       return (
-        causa: Catalogos.causasCosie[0],
+        causa: Catalogos.causaAgotoOportunidades,
         porque: 'debes $_enDesfase unidad${_enDesfase == 1 ? '' : 'es'} '
             'desde hace más de dos periodos escolares',
       );
@@ -198,14 +198,14 @@ class _DictamenScreenState extends State<DictamenScreen> {
     final permanencia = DatosDemo.permanencia;
     if (permanencia.excedido) {
       return (
-        causa: Catalogos.causasCosie[1],
+        causa: Catalogos.causaExcedioTiempo,
         porque: 'vas en el semestre ${permanencia.semestreActual} y el límite '
             'es ${permanencia.limite}',
       );
     }
     if (DatosDemo.provieneDeBaja) {
       return (
-        causa: Catalogos.causasCosie[3],
+        causa: Catalogos.causaReingresoBaja,
         porque: 'tu expediente dice que vienes de una baja',
       );
     }
@@ -224,7 +224,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
     // periodos todavía no tienen fecha de inicio y fin como campos.
     if (DatosDemo.tipoCarga.toUpperCase().contains('DEBAJO')) {
       return (
-        causa: Catalogos.causasCosie[2],
+        causa: Catalogos.causaCargaMinima,
         porque: 'tu carga de este periodo está por debajo de la mínima',
       );
     }
@@ -447,9 +447,9 @@ class _DictamenScreenState extends State<DictamenScreen> {
               titulo: 'Tu situación no requiere dictamen',
               mensaje: 'Revisamos tus adeudos, tu tiempo en la carrera, tus '
                   'últimos periodos y tu carga, y nada de eso pide dictamen. '
-                  'Puedes inscribirte normal.',
-              pie: 'Si aun así lo necesitas —por ejemplo, porque se te pasó '
-                  'el plazo de reinscripción—, puedes seguir con la solicitud.',
+                  'Puedes inscribirte normal. Si aun así lo necesitas, por '
+                  'ejemplo porque se te pasó el plazo de reinscripción, sigue '
+                  'con la solicitud.',
             ),
             const SizedBox(height: AppSpacing.lg),
           ],
@@ -571,7 +571,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
                   ),
                 ] else if (_cursadasNum != null && _acreditadasNum != null) ...[
                   const SizedBox(height: AppSpacing.md),
-                  const _Cuadran(),
+                  _Cuadran(sinAdeudos: sinAdeudos),
                 ],
               ],
             ),
@@ -601,7 +601,8 @@ class _DictamenScreenState extends State<DictamenScreen> {
 
   Widget _pasoSituacion() {
     final sugerida = _sugerencia;
-    final esOtra = _causa == 'Otra' || _motivo == 'Otra';
+    final esOtra =
+        _causa == Catalogos.causaOtra || _motivo == Catalogos.motivoOtro;
     final vinoDeUnAviso = widget.motivo != null;
 
     // Tres estados: la propuesta esperando respuesta, la causa ya elegida, o
@@ -1192,7 +1193,10 @@ class _Contador extends StatelessWidget {
 }
 
 class _Cuadran extends StatelessWidget {
-  const _Cuadran();
+  const _Cuadran({required this.sinAdeudos});
+
+  /// Sin adeudos, "cuadran con tus adeudos" le habla a otra persona.
+  final bool sinAdeudos;
 
   @override
   Widget build(BuildContext context) {
@@ -1203,7 +1207,9 @@ class _Cuadran extends StatelessWidget {
         const SizedBox(width: AppSpacing.xs),
         Expanded(
           child: Text(
-            'Los números cuadran con tus adeudos.',
+            sinAdeudos
+                ? 'Los números cuadran: no debes materias.'
+                : 'Los números cuadran con tus adeudos.',
             style: AppTypography.bodyMedium.copyWith(
               fontWeight: FontWeight.w700,
               color: AppColors.successInk,
