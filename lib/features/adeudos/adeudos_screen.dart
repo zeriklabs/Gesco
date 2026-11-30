@@ -151,8 +151,26 @@ class _FilaAdeudo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desfasada = adeudo.estaDesfasada(DatosDemo.periodoActual);
-    final enLimite = adeudo.enLimiteDictamen(DatosDemo.periodoActual);
+    final periodos = adeudo.periodosTranscurridos(DatosDemo.periodoActual);
+    final desfasada = adeudo.enDesfase(DatosDemo.periodoActual);
+    final faltan = adeudo.periodosParaDesfase(DatosDemo.periodoActual);
+
+    // El descuadre: el expediente dice que no la ha recursado, pero la trae
+    // inscrita como recursamiento en el GE-01. No lo corregimos solos.
+    final descuadrada = adeudo.vuelta == VueltaAdeudo.sinRecursar &&
+        DatosDemo.laTraeEnRecursamiento(adeudo);
+
+    // Por qué está —o no está— desfasada. El rojo sin explicación es lo que
+    // hace que el alumno llegue a ventanilla a preguntar qué significa.
+    final razon = desfasada
+        ? 'La debes desde hace $periodos periodos. Por reglamento no puedes '
+            'deber materias de más de dos periodos atrás, así que necesitas '
+            'dictamen para seguir.'
+        : faltan == 1
+            ? 'Este es tu último periodo para acreditarla. Si llega al que '
+                'sigue sin acreditar, necesitarás dictamen.'
+            : 'Te quedan $faltan periodos para acreditarla antes de '
+                'necesitar dictamen.';
 
     return GescoCard(
       padding: const EdgeInsets.fromLTRB(
@@ -168,18 +186,12 @@ class _FilaAdeudo extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        adeudo.unidadAprendizaje,
-                        style: AppTypography.bodyLarge.copyWith(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
+                Text(
+                  adeudo.unidadAprendizaje,
+                  style: AppTypography.bodyLarge.copyWith(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 const SizedBox(height: 5),
                 Wrap(
@@ -188,23 +200,52 @@ class _FilaAdeudo extends StatelessWidget {
                   children: [
                     if (desfasada)
                       const _Etiqueta(
-                        texto: '¡DESFASADA - REQUIERE DICTAMEN!',
+                        texto: 'Te toca dictamen',
                         peligrosa: true,
                       )
-                    else if (enLimite)
+                    else if (faltan == 1)
                       const _Etiqueta(
-                        texto: 'Límite 1 año (2 periodos)',
+                        texto: 'Último periodo',
                         destacada: true,
                       ),
                     _Etiqueta(texto: adeudo.nivel),
                     _Etiqueta(
-                      texto: 'Reprobada en ${adeudo.periodoReprobada}',
+                      texto: 'La debes desde ${adeudo.periodoReprobada}'
+                          '${periodos > 0 ? ' · $periodos periodo'
+                              '${periodos == 1 ? '' : 's'}' : ''}',
                     ),
-                    if (adeudo.semestreReprobada != null)
-                      _Etiqueta(texto: '${adeudo.semestreReprobada} semestre'),
-                    _Etiqueta(texto: adeudo.estado, destacada: !desfasada),
+                    _Etiqueta(
+                      texto: adeudo.vuelta.etiqueta,
+                      destacada: adeudo.enRecursamiento,
+                    ),
+                    if (adeudo.periodoRecursada != null)
+                      _Etiqueta(
+                        texto: 'Recursada en ${adeudo.periodoRecursada}',
+                      ),
                   ],
                 ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  razon,
+                  style: AppTypography.hint.copyWith(
+                    height: 1.45,
+                    color: desfasada
+                        ? AppColors.guinda
+                        : AppColors.inkSecondary,
+                    fontWeight: desfasada ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                ),
+                if (adeudo.enRecursamiento) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'La estás recursando: si la acreditas, aquí se acaba.',
+                    style: AppTypography.hint.copyWith(height: 1.45),
+                  ),
+                ],
+                if (descuadrada) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  _Descuadre(materia: adeudo.unidadAprendizaje),
+                ],
               ],
             ),
           ),
@@ -214,6 +255,43 @@ class _FilaAdeudo extends StatelessWidget {
             tooltip: 'Quitar ${adeudo.unidadAprendizaje}',
             icon: const Icon(Icons.delete_outline_rounded, size: 19),
             color: AppColors.muted,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// El aviso de que las dos listas del alumno no cuadran.
+///
+/// Aquí dice que no la ha recursado y en sus materias inscritas la trae como
+/// recursamiento. No se decide por él cuál está bien: se le dice y ya.
+class _Descuadre extends StatelessWidget {
+  const _Descuadre({required this.materia});
+
+  final String materia;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.dorado, width: 1.5),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline_rounded,
+              size: 15, color: AppColors.dorado),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(
+            child: Text(
+              'Aquí dice que no la has recursado, pero la traes inscrita en '
+              'recursamiento este periodo. Si ya la estás llevando, corrígelo.',
+              style: AppTypography.hint.copyWith(height: 1.45),
+            ),
           ),
         ],
       ),
@@ -371,20 +449,20 @@ class _TarjetaCuentas extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final desfasadas = adeudos
-        .where((a) => a.estaDesfasada(DatosDemo.periodoActual))
+    final desfasadas =
+        adeudos.where((a) => a.enDesfase(DatosDemo.periodoActual)).length;
+    final ultimoPeriodo = adeudos
+        .where((a) =>
+            !a.enDesfase(DatosDemo.periodoActual) &&
+            a.periodosParaDesfase(DatosDemo.periodoActual) == 1)
         .length;
-    final recursadas = adeudos
-        .where((a) => a.estado.toUpperCase().contains('RECURSA'))
-        .length;
-    final ets =
-        adeudos.where((a) => a.estado.toUpperCase().contains('ETS')).length;
+    final recursando = adeudos.where((a) => a.enRecursamiento).length;
 
     final cuentas = [
       ('Materias que debes', adeudos.length),
-      ('Materias desfasadas (Dictamen)', desfasadas),
-      ('Materias en recursamiento', recursadas),
-      ('Materias en E.T.S.', ets),
+      ('En recursamiento', recursando),
+      ('En su último periodo', ultimoPeriodo),
+      ('Desfasadas (piden dictamen)', desfasadas),
     ];
 
     return GescoCard(
@@ -485,6 +563,8 @@ class _FormAdeudoState extends State<_FormAdeudo> {
   String? _estado;
   String? _periodo;
   String? _semestre;
+  VueltaAdeudo _vuelta = VueltaAdeudo.sinRecursar;
+  String? _periodoRecursada;
 
   @override
   void dispose() {
@@ -502,6 +582,9 @@ class _FormAdeudoState extends State<_FormAdeudo> {
         periodoReprobada: _periodo!,
         semestreReprobada: _semestre,
         estado: _estado!,
+        vuelta: _vuelta,
+        periodoRecursada:
+            _vuelta == VueltaAdeudo.sinRecursar ? null : _periodoRecursada,
       ),
     );
   }
@@ -591,6 +674,37 @@ class _FormAdeudoState extends State<_FormAdeudo> {
                   ),
                 ],
               ),
+              const SizedBox(height: AppSpacing.md),
+
+              // Esta es la pregunta que decide si le toca dictamen. No es la
+              // fecha ni cuántos periodos lleva: es si ya la volvió a cursar
+              // y cómo le fue.
+              GescoSelect<VueltaAdeudo>(
+                label: '¿Ya la recursaste?',
+                opciones: VueltaAdeudo.values,
+                value: _vuelta,
+                isRequired: true,
+                etiquetaDe: (v) => switch (v) {
+                  VueltaAdeudo.sinRecursar => 'Todavía no la recurso',
+                  VueltaAdeudo.recursando => 'La estoy recursando ahorita',
+                  VueltaAdeudo.reprobadaEnRecursamiento =>
+                    'La recursé y la volví a reprobar',
+                },
+                helperText: _vuelta.queSignifica,
+                onChanged: (v) =>
+                    setState(() => _vuelta = v ?? VueltaAdeudo.sinRecursar),
+              ),
+              if (_vuelta != VueltaAdeudo.sinRecursar) ...[
+                const SizedBox(height: AppSpacing.md),
+                GescoSelect<String>(
+                  label: 'Periodo en que la recursaste',
+                  opciones: periodos,
+                  value: _periodoRecursada,
+                  isRequired: true,
+                  onChanged: (v) => setState(() => _periodoRecursada = v),
+                  validator: (v) => v == null ? 'Elige el periodo' : null,
+                ),
+              ],
               const SizedBox(height: AppSpacing.lg),
               Row(
                 children: [

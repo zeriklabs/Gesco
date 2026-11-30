@@ -163,22 +163,82 @@ abstract final class DatosDemo {
   /// quita elementos aquí para que el cambio se note de inmediato en el
   /// dictamen, que lee esta misma lista.
   /// TODO(backend): esto se vuelve una llamada a la API.
+  ///
+  /// Los tres de ejemplo están puestos para ver que el reloj del desfase y la
+  /// vuelta son cosas distintas: hay una desfasada que ya recursó, una
+  /// desfasada que nunca recursó, y una que va a tiempo aunque la esté
+  /// recursando.
   static final adeudos = <Adeudo>[
+    // Tres periodos: desfasada. Además ya gastó su recursamiento.
     const Adeudo(
       unidadAprendizaje: 'Análisis y Diseño de Algoritmos',
       nivel: 'NIVEL II',
       periodoReprobada: '25/2',
       semestreReprobada: '5to',
-      estado: 'RECURSAMIENTO',
+      estado: 'ETS',
+      vuelta: VueltaAdeudo.reprobadaEnRecursamiento,
+      periodoRecursada: '26/2',
     ),
+    // Tres periodos y nunca la recursó: desfasada igual. El artículo 98 no
+    // pregunta si la recursaste.
     const Adeudo(
       unidadAprendizaje: 'Teoría de la Computación',
       nivel: 'NIVEL II',
-      periodoReprobada: '26/1',
-      semestreReprobada: '6to',
+      periodoReprobada: '25/2',
+      semestreReprobada: '5to',
       estado: 'ETS',
     ),
+    // Dos periodos: todavía a tiempo, y la está recursando ahorita. Coincide
+    // a propósito con una de las materias inscritas, para que se vea el
+    // cruce de las dos listas.
+    const Adeudo(
+      unidadAprendizaje: 'Métodos Numéricos',
+      nivel: 'NIVEL I',
+      periodoReprobada: '26/1',
+      semestreReprobada: '4to',
+      estado: 'RECURSAMIENTO',
+      vuelta: VueltaAdeudo.recursando,
+      periodoRecursada: periodoActual,
+    ),
   ];
+
+  /// Normaliza un nombre de materia para poder comparar las dos listas.
+  ///
+  /// El alumno teclea el nombre a mano en los adeudos y otra vez en el GE-01,
+  /// y casi nunca lo escribe idéntico. Sin esto, "Métodos Numéricos" y
+  /// "metodos numericos" serían dos materias distintas.
+  static String _clave(String texto) {
+    const con = 'áéíóúüñ';
+    const sin = 'aeiouun';
+    var s = texto.toLowerCase();
+    for (var i = 0; i < con.length; i++) {
+      s = s.replaceAll(con[i], sin[i]);
+    }
+    return s.replaceAll(RegExp('[^a-z0-9]'), '');
+  }
+
+  /// ¿Trae esta materia inscrita como recursamiento en el periodo actual?
+  ///
+  /// No hay que preguntárselo: ya lo contestó cuando inscribió sus materias
+  /// en el GE-01. Cruzar las dos listas es lo que deja avisarle cuando no
+  /// cuadran.
+  static bool laTraeEnRecursamiento(Adeudo adeudo) => materiasInscritas.any(
+        (m) =>
+            _clave(m.nombre) == _clave(adeudo.unidadAprendizaje) &&
+            m.estado.toUpperCase().contains('RECURSA'),
+      );
+
+  /// Adeudos que dicen no estar recursándose pero aparecen inscritos como
+  /// recursamiento este periodo.
+  ///
+  /// Es un descuadre entre lo que capturó en el expediente y lo que inscribió
+  /// en el GE-01. No se corrige solo: se le enseña para que él decida cuál de
+  /// los dos está bien.
+  static List<Adeudo> get adeudosDescuadrados => adeudos
+      .where(
+        (a) => a.vuelta == VueltaAdeudo.sinRecursar && laTraeEnRecursamiento(a),
+      )
+      .toList();
 
   static String get iniciales {
     final partes = nombreAlumno.split(' ');

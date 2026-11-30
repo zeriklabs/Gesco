@@ -12,6 +12,7 @@ import '../../core/theme/app_typography.dart';
 import '../../widgets/boton_notificaciones.dart';
 import '../../widgets/gesco_card.dart';
 import '../../widgets/status_pill.dart';
+import '../solicitudes/dictamen_screen.dart';
 
 
 /// La pantalla que GESCO no tiene.
@@ -56,7 +57,7 @@ class InicioScreen extends StatelessWidget {
           ),
         const SizedBox(height: AppSpacing.lg),
 
-        _TarjetaAlertaDictamen(expediente: expediente, onIr: onIr),
+        _TarjetaAlertaDictamen(expediente: expediente),
 
         _TarjetaPermanenciaEscolar(onIr: onIr),
         const SizedBox(height: AppSpacing.lg),
@@ -532,152 +533,299 @@ class _BloqueDocumentos extends StatelessWidget {
   }
 }
 
-/// Tarjeta de aviso de materias desfasadas o límite de permanencia que requieren Dictamen de COSIE.
+/// Los avisos que terminan en un dictamen.
+///
+/// Son varios a la vez a propósito, porque las dos cosas pueden pasarle al
+/// mismo alumno: quedarse sin oportunidades en una materia y quedarse sin
+/// tiempo de permanencia. Son dictámenes distintos y los dos lo frenan.
 class _TarjetaAlertaDictamen extends StatelessWidget {
-  const _TarjetaAlertaDictamen({
-    required this.expediente,
-    required this.onIr,
-  });
+  const _TarjetaAlertaDictamen({required this.expediente});
 
   final Expediente expediente;
-  final IrASeccion onIr;
 
   @override
   Widget build(BuildContext context) {
-    final desfasadas = expediente.adeudosDesfasados(DatosDemo.periodoActual);
-    final enLimite = expediente.adeudosEnLimite(DatosDemo.periodoActual);
+    final desfasadas = expediente.adeudosEnDesfase(DatosDemo.periodoActual);
+    final porDesfasarse =
+        expediente.adeudosPorDesfasarse(DatosDemo.periodoActual);
+    final recursando = expediente.adeudosEnRecursamiento;
     final requiereExtension = DatosDemo.requiereExtensionDeTiempo;
     final enRiesgoExtension = DatosDemo.enRiesgoExtensionDeTiempo;
 
-    if (desfasadas.isEmpty &&
-        enLimite.isEmpty &&
-        !requiereExtension &&
-        !enRiesgoExtension) {
-      return const SizedBox.shrink();
-    }
+    // Cada aviso va en su propia tarjeta. Antes era un if/else que enseñaba
+    // nada más el más grave, y los dos pueden pasar a la vez: te puedes
+    // quedar sin oportunidades en una materia **y** sin tiempo de
+    // permanencia. Son dos dictámenes distintos, y el alumno se enteraba del
+    // segundo hasta que resolvía el primero.
+    final avisos = <Widget>[
+      if (desfasadas.isNotEmpty) _AvisoDesfase(materias: desfasadas),
+      if (requiereExtension || enRiesgoExtension)
+        _AvisoPermanencia(yaSePaso: requiereExtension),
+      // Estos dos solo cuando no hay desfase: si ya le toca dictamen por otra
+      // materia, un recordatorio más estorba.
+      if (desfasadas.isEmpty && porDesfasarse.isNotEmpty)
+        _AvisoPorDesfasarse(materias: porDesfasarse)
+      else if (desfasadas.isEmpty && recursando.isNotEmpty)
+        _AvisoUltimaVuelta(materia: recursando.first),
+    ];
 
-    final esCritica = desfasadas.isNotEmpty || requiereExtension;
+    if (avisos.isEmpty) return const SizedBox.shrink();
 
-    String titulo = 'ALERTA ACADÉMICA';
-    String subtitulo = '';
-    String detalle = '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final aviso in avisos)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+            child: aviso,
+          ),
+      ],
+    );
+  }
+}
 
-    if (requiereExtension) {
-      titulo = 'ACCIÓN REQUERIDA · DICTAMEN DE EXTENSIÓN DE TIEMPO';
-      subtitulo = 'Límite de semestres alcanzado';
-      detalle =
-          'Has cursado ${DatosDemo.semestresTranscurridos} semestres de los ${DatosDemo.semestresMaximosCarrera} máximos permitidos para ${DatosDemo.carrera}. '
-          'Por reglamento del IPN, requieres tramitar un Dictamen de Extensión de Tiempo ante el COSIE para continuar.';
-    } else if (desfasadas.isNotEmpty) {
-      final m = desfasadas.first;
-      final p = m.periodosTranscurridos(DatosDemo.periodoActual);
-      titulo = 'ACCIÓN REQUERIDA · DICTAMEN POR DESFASE';
-      subtitulo = m.unidadAprendizaje;
-      detalle =
-          'Reprobada en ${m.periodoReprobada} ($p periodos / > 1 año sin acreditar). '
-          'Por reglamento del IPN, esta materia ya requiere Dictamen de COSIE para tu reinscripción.';
-    } else if (enRiesgoExtension) {
-      titulo = 'ALERTA DE PERMANENCIA PRÓXIMA A VENCER';
-      subtitulo = 'Queda ${DatosDemo.semestresRestantes} semestre reglamentario';
-      detalle =
-          'Llevas ${DatosDemo.semestresTranscurridos} de ${DatosDemo.semestresMaximosCarrera} semestres máximos cursados en ${DatosDemo.carrera}. '
-          'Estás cerca del límite reglamentario antes de requerir Dictamen de Extensión de Tiempo.';
-    } else if (enLimite.isNotEmpty) {
-      final m = enLimite.first;
-      final p = m.periodosTranscurridos(DatosDemo.periodoActual);
-      titulo = 'ALERTA DE DESFASE PRÓXIMO';
-      subtitulo = m.unidadAprendizaje;
-      detalle =
-          'Reprobada en ${m.periodoReprobada} ($p periodos / 1 año). '
-          'Estás en el último periodo reglamentario para acreditarla antes de requerir Dictamen de COSIE.';
-    }
+/// Una o más materias se pasaron de los dos periodos del artículo 98.
+class _AvisoDesfase extends StatelessWidget {
+  const _AvisoDesfase({required this.materias});
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: GescoCard(
-        color: esCritica ? AppColors.dangerTint : AppColors.surfaceAlt,
-        colorBorde: esCritica ? AppColors.danger : AppColors.dorado,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
+  final List<Adeudo> materias;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = materias.first;
+    final periodos = m.periodosTranscurridos(DatosDemo.periodoActual);
+
+    return _TarjetaAviso(
+      critica: true,
+      icono: Icons.gavel_rounded,
+      titulo: 'TE TOCA SOLICITAR DICTAMEN',
+      subtitulo: materias.length == 1
+          ? m.unidadAprendizaje
+          : '${materias.length} materias desfasadas',
+      detalle: materias.length == 1
+          ? 'La debes desde ${m.periodoReprobada}, hace $periodos periodos. '
+              'No puedes deber materias de más de dos periodos atrás, así '
+              'que para reinscribirte necesitas el dictamen de la comisión.'
+          : 'Las debes desde hace más de dos periodos. No puedes deber '
+              'materias tan atrasadas, así que para reinscribirte necesitas '
+              'el dictamen de la comisión.',
+      insignia: materias.length > 1 ? '${materias.length} materias' : null,
+      textoBoton: materias.length == 1
+          ? 'Solicitar dictamen por esta materia →'
+          : 'Solicitar dictamen por estas materias →',
+      motivo: MotivoDictamen.desfase,
+    );
+  }
+}
+
+/// Todavía no se desfasa, pero cae el periodo que entra.
+///
+/// Este aviso no existía y es el que más sirve: hoy el alumno se entera de
+/// que está desfasado cuando ya lo está y no hay nada que hacer. Avisarle un
+/// periodo antes es la diferencia entre acreditarla por E.T.S. y acabar
+/// armando una solicitud de dictamen.
+class _AvisoPorDesfasarse extends StatelessWidget {
+  const _AvisoPorDesfasarse({required this.materias});
+
+  final List<Adeudo> materias;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = materias.first;
+    final varias = materias.length > 1;
+
+    return _TarjetaAviso(
+      critica: false,
+      icono: Icons.hourglass_bottom_rounded,
+      titulo: 'ÚLTIMO PERIODO PARA ACREDITARLA',
+      subtitulo: varias
+          ? '${materias.length} materias'
+          : m.unidadAprendizaje,
+      detalle: varias
+          ? 'Si llegan al periodo que entra sin acreditarse, vas a necesitar '
+              'dictamen. Todavía te alcanza para sacarlas por E.T.S.'
+          : 'La debes desde ${m.periodoReprobada}. Si llega al periodo que '
+              'entra sin acreditarse, vas a necesitar dictamen. Todavía te '
+              'alcanza para sacarla por E.T.S.',
+    );
+  }
+}
+
+/// Se le acaba —o ya se le acabó— el tiempo para terminar la carrera.
+class _AvisoPermanencia extends StatelessWidget {
+  const _AvisoPermanencia({required this.yaSePaso});
+
+  /// `true` cuando ya rebasó el límite; `false` cuando está por rebasarlo.
+  final bool yaSePaso;
+
+  @override
+  Widget build(BuildContext context) {
+    final llevo = DatosDemo.semestresTranscurridos;
+    final max = DatosDemo.semestresMaximosCarrera;
+    final restantes = DatosDemo.semestresRestantes;
+
+    return _TarjetaAviso(
+      critica: yaSePaso,
+      icono: yaSePaso ? Icons.gavel_rounded : Icons.schedule_rounded,
+      titulo: yaSePaso
+          ? 'TE TOCA DICTAMEN DE EXTENSIÓN DE TIEMPO'
+          : 'TE QUEDA POCO TIEMPO',
+      subtitulo: yaSePaso
+          ? 'Ya pasaste tus $max semestres'
+          : restantes == 1
+              ? 'Te queda 1 semestre'
+              : 'Te quedan $restantes semestres',
+      detalle: yaSePaso
+          ? 'Llevas $llevo semestres y el máximo de ${DatosDemo.carrera} es '
+              '$max. Para reinscribirte necesitas que la comisión te dé una '
+              'extensión de tiempo.'
+          : 'Llevas $llevo de $max semestres. Si no terminas dentro del '
+              'límite, el siguiente paso es solicitar una extensión de '
+              'tiempo a la comisión.',
+      textoBoton: yaSePaso
+          ? 'Solicitar extensión de tiempo →'
+          : 'Ver cómo se pide la extensión →',
+      motivo: MotivoDictamen.tiempoReglamentario,
+    );
+  }
+}
+
+/// Está recursando: todavía no debe nada, pero esta es su última oportunidad.
+///
+/// No lleva botón a propósito. Todavía no le toca pedir nada, y un botón ahí
+/// lo mandaría a tramitar algo que no le corresponde.
+class _AvisoUltimaVuelta extends StatelessWidget {
+  const _AvisoUltimaVuelta({required this.materia});
+
+  final Adeudo materia;
+
+  @override
+  Widget build(BuildContext context) {
+    return _TarjetaAviso(
+      critica: false,
+      icono: Icons.replay_rounded,
+      titulo: 'ESTA ES TU ÚLTIMA VUELTA',
+      subtitulo: materia.unidadAprendizaje,
+      detalle: 'La estás recursando este periodo. Si la acreditas, aquí se '
+          'acaba el asunto; si la vuelves a reprobar, el siguiente paso es '
+          'solicitar dictamen.',
+    );
+  }
+}
+
+/// La tarjeta de un aviso, con su botón al trámite que le corresponde.
+class _TarjetaAviso extends StatelessWidget {
+  const _TarjetaAviso({
+    required this.critica,
+    required this.icono,
+    required this.titulo,
+    required this.subtitulo,
+    required this.detalle,
+    this.insignia,
+    this.textoBoton,
+    this.motivo,
+  });
+
+  final bool critica;
+  final IconData icono;
+  final String titulo;
+  final String subtitulo;
+  final String detalle;
+  final String? insignia;
+
+  /// Sin botón, el aviso es solo informativo.
+  final String? textoBoton;
+  final MotivoDictamen? motivo;
+
+  /// Abre el dictamen directo, no el menú de Solicitudes.
+  ///
+  /// Mandarlo al menú era dejarlo en una pantalla con cinco trámites después
+  /// de haberle picado a un aviso que decía exactamente cuál necesitaba.
+  void _abrirDictamen(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => DictamenScreen(motivo: motivo),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GescoCard(
+      color: critica ? AppColors.dangerTint : AppColors.surfaceAlt,
+      colorBorde: critica ? AppColors.danger : AppColors.dorado,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: critica ? AppColors.danger : AppColors.dorado,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icono, size: 18, color: Colors.white),
+              ),
+              const SizedBox(width: AppSpacing.xs + 2),
+              Expanded(
+                child: Text(
+                  titulo,
+                  style: AppTypography.overline.copyWith(
+                    color: critica ? AppColors.guinda : AppColors.ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (insignia != null)
                 Container(
-                  padding: const EdgeInsets.all(6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                   decoration: BoxDecoration(
-                    color: esCritica ? AppColors.danger : AppColors.dorado,
-                    shape: BoxShape.circle,
+                    color: AppColors.guinda,
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
-                  child: Icon(
-                    esCritica
-                        ? Icons.gavel_rounded
-                        : Icons.warning_amber_rounded,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.xs + 2),
-                Expanded(
                   child: Text(
-                    titulo,
-                    style: AppTypography.overline.copyWith(
-                      color: esCritica ? AppColors.guinda : AppColors.ink,
-                      fontWeight: FontWeight.w800,
-                    ),
+                    insignia!,
+                    style: AppTypography.pill.copyWith(color: Colors.white),
                   ),
                 ),
-                if (desfasadas.length > 1)
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    decoration: BoxDecoration(
-                      color: AppColors.guinda,
-                      borderRadius: BorderRadius.circular(AppRadius.xs),
-                    ),
-                    child: Text(
-                      '${desfasadas.length} materias',
-                      style: AppTypography.pill.copyWith(color: Colors.white),
-                    ),
-                  ),
-              ],
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            subtitulo,
+            style: AppTypography.titleLarge.copyWith(
+              fontSize: 16.5,
+              fontWeight: FontWeight.w800,
+              color: critica ? AppColors.guinda : AppColors.ink,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              subtitulo,
-              style: AppTypography.titleLarge.copyWith(
-                fontSize: 16.5,
-                fontWeight: FontWeight.w800,
-                color: esCritica ? AppColors.guinda : AppColors.ink,
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            detalle,
+            style: AppTypography.bodyMedium.copyWith(
+              fontSize: 13.5,
+              color: critica ? AppColors.ink : AppColors.inkSecondary,
+              height: 1.4,
             ),
-            const SizedBox(height: 4),
-            Text(
-              detalle,
-              style: AppTypography.bodyMedium.copyWith(
-                fontSize: 13.5,
-                color: esCritica ? AppColors.ink : AppColors.inkSecondary,
-                height: 1.4,
-              ),
-            ),
+          ),
+          if (textoBoton != null) ...[
             const SizedBox(height: AppSpacing.md),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: () => onIr(Seccion.solicitudes),
+                onPressed: () => _abrirDictamen(context),
                 style: FilledButton.styleFrom(
                   backgroundColor: AppColors.guinda,
                   foregroundColor: Colors.white,
                 ),
                 icon: const Icon(Icons.description_outlined, size: 18),
-                label: Text(
-                  esCritica
-                      ? 'Solicitar Dictamen de COSIE →'
-                      : 'Ver trámite de Dictamen →',
-                ),
+                label: Text(textoBoton!),
               ),
             ),
           ],
-        ),
+        ],
       ),
     );
   }

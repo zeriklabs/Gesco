@@ -189,7 +189,7 @@ class _BajaMateriasScreenState extends State<BajaMateriasScreen> {
         leading: const BackButton(),
         title: const Text('Baja de materias'),
         titleTextStyle: AppTypography.titleLarge.copyWith(
-          color: AppColors.onGuinda,
+          color: AppColors.ink,
           fontSize: compacto ? 17 : 19,
         ),
       ),

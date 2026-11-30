@@ -201,7 +201,7 @@ class _BajaEscuelaScreenState extends State<BajaEscuelaScreen> {
         leading: const BackButton(),
         title: const Text('Baja de la escuela'),
         titleTextStyle: AppTypography.titleLarge.copyWith(
-          color: AppColors.onGuinda,
+          color: AppColors.ink,
           fontSize: compacto ? 17 : 19,
         ),
       ),

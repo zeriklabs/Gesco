@@ -136,7 +136,9 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
     _inicializarDomicilioControllers();
     _inicializarTutorControllers();
     final desfasadas =
-        _adeudos.where((a) => a.estaDesfasada(DatosDemo.periodoActual)).toList();
+        _adeudos
+        .where((a) => a.enDesfase(DatosDemo.periodoActual))
+        .toList();
     if (desfasadas.isNotEmpty || DatosDemo.requiereExtensionDeTiempo) {
       _tieneDictamenCosie = true;
       _esIrregular = true;
@@ -498,7 +500,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
         leading: const BackButton(),
         title: const Text('Solicitud de reinscripción'),
         titleTextStyle: AppTypography.titleLarge.copyWith(
-          color: AppColors.onGuinda,
+          color: AppColors.ink,
           fontSize: compacto ? 17 : 19,
         ),
       ),
@@ -1355,7 +1357,9 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
   Widget _pasoAdeudos() {
     final esDebajoMinima = _cargaReinscripcion == 'Debajo de la mínima';
     final desfasadas =
-        _adeudos.where((a) => a.estaDesfasada(DatosDemo.periodoActual)).toList();
+        _adeudos
+        .where((a) => a.enDesfase(DatosDemo.periodoActual))
+        .toList();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

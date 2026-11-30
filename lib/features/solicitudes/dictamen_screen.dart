@@ -40,8 +40,25 @@ import '../adeudos/adeudos_screen.dart';
 ///   otros tres se capturan, pero se verifica que cuadren
 ///   (`cursadas = acreditadas + adeudadas`). Hoy nada impide mandar a la
 ///   comisión una solicitud que se contradice sola.
+/// Por qué se abrió el dictamen, cuando se entra desde un aviso del inicio.
+///
+/// El aviso ya le dijo al alumno exactamente qué le pasa. Mandarlo a una
+/// pantalla que se lo vuelve a preguntar es hacerlo repetir algo que el
+/// sistema ya sabe, así que la causa y la petición llegan puestas y él nada
+/// más las revisa. Puede cambiarlas: vienen escritas, no decididas.
+enum MotivoDictamen {
+  /// Agotó el recursamiento de una o más materias.
+  desfase,
+
+  /// Se le acaba —o ya se le acabó— el tiempo de permanencia.
+  tiempoReglamentario,
+}
+
 class DictamenScreen extends StatefulWidget {
-  const DictamenScreen({super.key});
+  const DictamenScreen({super.key, this.motivo});
+
+  /// De qué aviso vino. `null` cuando entró por el menú de Solicitudes.
+  final MotivoDictamen? motivo;
 
   @override
   State<DictamenScreen> createState() => _DictamenScreenState();
@@ -92,15 +109,67 @@ class _DictamenScreenState extends State<DictamenScreen> {
 
   List<Adeudo> get _adeudos => DatosDemo.adeudos;
 
+  @override
+  void initState() {
+    super.initState();
+    final motivo = widget.motivo;
+    if (motivo == null) return;
+
+    // Llegó desde un aviso que ya le dijo qué le pasa. Se le deja puesta la
+    // causa y un borrador de la petición, y se marca la propuesta como
+    // contestada para no preguntarle en el paso 2 lo que acaba de contestar
+    // al picarle al aviso.
+    _causa = switch (motivo) {
+      MotivoDictamen.desfase => Catalogos.causasCosie[0],
+      MotivoDictamen.tiempoReglamentario => Catalogos.causasCosie[1],
+    };
+    _motivo = switch (motivo) {
+      MotivoDictamen.desfase => Catalogos.motivosFueraReglamento[0],
+      MotivoDictamen.tiempoReglamentario => null,
+    };
+    _respondioPropuesta = true;
+    _peticion.text = _peticionSugerida(motivo);
+  }
+
+  /// El borrador de la petición, con los datos que el sistema ya tiene.
+  ///
+  /// La petición es texto libre y es lo que más traba a la gente: hay que
+  /// escribirle a una comisión sin saber qué espera leer. Darle el párrafo
+  /// armado con sus propias materias le quita el bloqueo de la hoja en
+  /// blanco; si no le gusta cómo quedó, lo reescribe.
+  String _peticionSugerida(MotivoDictamen motivo) {
+    switch (motivo) {
+      case MotivoDictamen.desfase:
+        final cuales = _desfasadas.map((a) => a.unidadAprendizaje).join(', ');
+        if (cuales.isEmpty) return '';
+        return 'Solicito a la Comisión de Situación Escolar que se me '
+            'autorice acreditar por E.T.S. $cuales, que adeudo desde hace '
+            'más de dos periodos escolares.';
+      case MotivoDictamen.tiempoReglamentario:
+        return 'Solicito a la Comisión de Situación Escolar una extensión de '
+            'tiempo para concluir ${DatosDemo.carrera}. Ingresé en el periodo '
+            '${DatosDemo.periodoIngresoIpn} y llevo '
+            '${DatosDemo.semestresTranscurridos} semestres de los '
+            '${DatosDemo.semestresMaximosCarrera} reglamentarios.';
+    }
+  }
+
   // --- Los tres que salen de los adeudos -----------------------------------
 
   int get _adeudadas => _adeudos.length;
 
+  /// Cuantas ya recurso: las que lleva ahorita mas las que ya agoto.
+  ///
+  /// Sale de [Adeudo.vuelta] y no del plan del periodo, para que este numero
+  /// diga lo mismo que la pantalla de Adeudos.
   int get _recursadas =>
-      _adeudos.where((a) => a.estado.toUpperCase().contains('RECURSA')).length;
+      _adeudos.where((a) => a.vuelta != VueltaAdeudo.sinRecursar).length;
 
-  int get _acreditadasEts =>
-      _adeudos.where((a) => a.estado.toUpperCase().contains('ETS')).length;
+  /// Las que se pasaron de los dos periodos: son las que piden el dictamen.
+  List<Adeudo> get _desfasadas =>
+      _adeudos.where((a) => a.enDesfase(DatosDemo.periodoActual)).toList();
+
+  int get _enDesfase => _desfasadas.length;
 
   // --- La causa que el sistema propone --------------------------------------
 
@@ -113,12 +182,18 @@ class _DictamenScreenState extends State<DictamenScreen> {
   /// TODO(gescolar): confirmar estas reglas. Están deducidas del reglamento y
   /// de lo que pide el formulario, no validadas con la comisión.
   Sugerencia? get _sugerencia {
-    if (_acreditadasEts > 0) {
+    if (_enDesfase > 0) {
       return (
         causa: Catalogos.causasCosie[0],
-        porque: 'tienes $_acreditadasEts unidad'
-            '${_acreditadasEts == 1 ? '' : 'es'} en E.T.S., que es la última '
-            'oportunidad reglamentaria',
+        porque: 'debes $_enDesfase unidad${_enDesfase == 1 ? '' : 'es'} '
+            'desde hace más de dos periodos escolares',
+      );
+    }
+    if (DatosDemo.requiereExtensionDeTiempo) {
+      return (
+        causa: Catalogos.causasCosie[1],
+        porque: 'llevas ${DatosDemo.semestresTranscurridos} semestres de los '
+            '${DatosDemo.semestresMaximosCarrera} reglamentarios',
       );
     }
     if (DatosDemo.provieneDeBaja) {
@@ -268,8 +343,10 @@ class _DictamenScreenState extends State<DictamenScreen> {
       appBar: AppBar(
         leading: const BackButton(),
         title: const Text('Solicitud de dictamen'),
+        // Tinta oscura: el AppBar del tema es blanco, y en blanco el título
+        // no se veía.
         titleTextStyle: AppTypography.titleLarge.copyWith(
-          color: AppColors.onGuinda,
+          color: AppColors.ink,
           fontSize: compacto ? 17 : 19,
         ),
       ),
@@ -318,17 +395,26 @@ class _DictamenScreenState extends State<DictamenScreen> {
 
   Widget _pasoAdeudos() {
     final aviso = _contradiccion;
+    final motivo = widget.motivo;
 
     return Form(
       key: _formNumeros,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _Intro(
+          if (motivo != null) ...[
+            _DeDondeVienes(motivo: motivo),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          _Intro(
             titulo: 'Empecemos por lo que debes',
-            texto: 'Con esto el sistema arma tres de los seis contadores que '
-                'pide la comisión y te propone la causa por la que acudes. No '
-                'tienes que saber cómo se llama tu caso en el reglamento.',
+            texto: motivo != null
+                ? 'Revisa que esté completo. Los contadores que pide la '
+                    'comisión salen de aquí.'
+                : 'Con esto el sistema arma tres de los seis contadores que '
+                    'pide la comisión y te propone la causa por la que '
+                    'acudes. No tienes que saber cómo se llama tu caso en el '
+                    'reglamento.',
           ),
           const SizedBox(height: AppSpacing.lg),
           GescoCard(
@@ -355,8 +441,8 @@ class _DictamenScreenState extends State<DictamenScreen> {
                 _FilaContadores(
                   contadores: [
                     (_adeudadas, 'Materias que debes'),
-                    (_recursadas, 'En recursamiento'),
-                    (_acreditadasEts, 'En E.T.S.'),
+                    (_recursadas, 'Ya recursadas'),
+                    (_enDesfase, 'En desfase'),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm + 2),
@@ -454,6 +540,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
   Widget _pasoSituacion() {
     final sugerida = _sugerencia;
     final esOtra = _causa == 'Otra' || _motivo == 'Otra';
+    final vinoDeUnAviso = widget.motivo != null;
 
     // Tres estados: la propuesta esperando respuesta, la causa ya elegida, o
     // el selector para escogerla a mano.
@@ -482,10 +569,14 @@ class _DictamenScreenState extends State<DictamenScreen> {
           else
             _Intro(
               titulo: 'Por qué acudes a la comisión',
-              texto: sugerida == null
-                  ? 'Con lo que capturaste no puedo proponerte una causa sin '
-                      'adivinar, así que la eliges tú.'
-                  : 'Puedes cambiar la causa cuando quieras.',
+              texto: vinoDeUnAviso
+                  ? 'La causa y la petición ya vienen escritas con lo que el '
+                      'sistema sabe de tu caso. Léelas y cámbialas si no '
+                      'dicen lo que querías decir.'
+                  : sugerida == null
+                      ? 'Con lo que capturaste no puedo proponerte una causa '
+                          'sin adivinar, así que la eliges tú.'
+                      : 'Puedes cambiar la causa cuando quieras.',
             ),
           const SizedBox(height: AppSpacing.lg),
           const _TarjetaHistorial(),
@@ -753,6 +844,52 @@ class _CausaElegida extends StatelessWidget {
 }
 
 /// Una línea de contexto al inicio de un paso.
+/// De qué aviso llegó el alumno.
+///
+/// Sin esto, picarle a un aviso del inicio te deja en un formulario de tres
+/// pasos sin ninguna señal de que son la misma cosa. Decirlo cuesta un
+/// renglón y amarra las dos pantallas.
+class _DeDondeVienes extends StatelessWidget {
+  const _DeDondeVienes({required this.motivo});
+
+  final MotivoDictamen motivo;
+
+  @override
+  Widget build(BuildContext context) {
+    final texto = switch (motivo) {
+      MotivoDictamen.desfase =>
+        'Vienes del aviso de la materia que ya se desfasó.',
+      MotivoDictamen.tiempoReglamentario =>
+        'Vienes del aviso del tiempo de permanencia.',
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.sm + 2),
+      decoration: BoxDecoration(
+        color: AppColors.dangerTint,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.subdirectory_arrow_right_rounded,
+              size: 17, color: AppColors.guinda),
+          const SizedBox(width: AppSpacing.xs + 2),
+          Expanded(
+            child: Text(
+              '$texto Ya te dejamos puesta la causa en el paso 2.',
+              style: AppTypography.hint.copyWith(
+                color: AppColors.guinda,
+                fontWeight: FontWeight.w600,
+                height: 1.45,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _Intro extends StatelessWidget {
   const _Intro({required this.titulo, required this.texto});
 

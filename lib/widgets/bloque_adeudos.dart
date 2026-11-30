@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/data/datos_demo.dart';
 import '../core/models/expediente.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
@@ -69,6 +70,8 @@ class _FilaAdeudo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final desfasada = adeudo.enDesfase(DatosDemo.periodoActual);
+
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sm + 2,
@@ -95,9 +98,14 @@ class _FilaAdeudo extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${adeudo.nivel} · reprobada en ${adeudo.periodoReprobada} '
-                  '· ${adeudo.estado}',
-                  style: AppTypography.hint,
+                  '${adeudo.nivel} · la debes desde '
+                  '${adeudo.periodoReprobada}'
+                  '${desfasada ? ' · desfasada' : ''}',
+                  style: AppTypography.hint.copyWith(
+                    color:
+                        desfasada ? AppColors.guinda : AppColors.placeholder,
+                    fontWeight: desfasada ? FontWeight.w700 : FontWeight.w500,
+                  ),
                 ),
               ],
             ),
