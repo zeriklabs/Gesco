@@ -558,10 +558,10 @@ class _TarjetaAlertaDictamen extends StatelessWidget {
     // segundo hasta que resolvía el primero.
     final avisos = <Widget>[
       if (desfasadas.isNotEmpty) _AvisoDesfase(materias: desfasadas),
-      if (permanencia.excedido)
-        _AvisoPermanencia(permanencia: permanencia)
-      else if (permanencia.enUltimoSemestre)
-        _AvisoUltimoSemestre(permanencia: permanencia),
+      // Solo el excedido lleva aviso: ese trae botón y hay que ir a pedir la
+      // extensión. El del último semestre lo decía también la tarjeta de
+      // permanencia de más abajo, con las mismas palabras y pegado a ella.
+      if (permanencia.excedido) _AvisoPermanencia(permanencia: permanencia),
       // Estos dos solo cuando no hay desfase: si ya le toca dictamen por otra
       // materia, un recordatorio más estorba.
       if (desfasadas.isEmpty && porDesfasarse.isNotEmpty)
@@ -674,33 +674,6 @@ class _AvisoPermanencia extends StatelessWidget {
           'tiempo.',
       textoBoton: 'Solicitar extensión de tiempo →',
       motivo: MotivoDictamen.tiempoReglamentario,
-    );
-  }
-}
-
-/// Va en el último semestre de los permitidos.
-///
-/// Solo sale aquí, no antes: los cuatro semestres extra los da el reglamento
-/// solo, así que mientras esté dentro de ellos no hay nada que avisarle. Y no
-/// lleva botón por lo mismo: todavía no le toca pedir nada, y un botón al
-/// dictamen lo mandaría a tramitar algo que no necesita.
-class _AvisoUltimoSemestre extends StatelessWidget {
-  const _AvisoUltimoSemestre({required this.permanencia});
-
-  final Permanencia permanencia;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = permanencia;
-
-    return _TarjetaAviso(
-      critica: false,
-      icono: Icons.schedule_rounded,
-      titulo: 'ÚLTIMO SEMESTRE REGLAMENTARIO',
-      subtitulo: 'Vas en el semestre ${p.semestreActual} de ${p.limite}',
-      detalle: 'Este es tu último semestre reglamentario. Si te vas a '
-          'inscribir al siguiente, vas a necesitar un dictamen de extensión '
-          'de tiempo. Por ahora no tienes que hacer nada.',
     );
   }
 }
@@ -890,6 +863,12 @@ class _TarjetaPermanenciaEscolar extends StatelessWidget {
         ? 'Ya pasaste los ${p.duracionPlan} del plan; vas en los '
             '${Permanencia.semestresExtra} extra, que no se piden.'
         : null;
+    // Lo que decía el aviso dorado de arriba. Aquí no se repite con nada y
+    // queda junto al contador, que es donde el alumno lo va a buscar.
+    final notaUltimo = ultimo
+        ? 'Es tu último semestre reglamentario. Si te vas a inscribir al '
+            'siguiente, vas a necesitar un dictamen de extensión de tiempo.'
+        : null;
 
     return GescoCard(
       child: Column(
@@ -958,7 +937,7 @@ class _TarjetaPermanenciaEscolar extends StatelessWidget {
               ),
             ),
           ],
-          for (final nota in [notaExtra, notaBajas])
+          for (final nota in [notaExtra, notaUltimo, notaBajas])
             if (nota != null) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
