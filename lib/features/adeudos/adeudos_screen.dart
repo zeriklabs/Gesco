@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/data/catalogos.dart';
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/layout/secciones.dart';
@@ -39,6 +40,7 @@ class _AdeudosScreenState extends State<AdeudosScreen> {
     final nuevo = await pedirAdeudo(context);
     if (nuevo == null) return;
     setState(() => DatosDemo.adeudos.add(nuevo));
+    AlmacenLocal.guardar();
   }
 
   /// Quitar con deshacer, en vez de un diálogo de confirmación.
@@ -48,6 +50,7 @@ class _AdeudosScreenState extends State<AdeudosScreen> {
   void _quitar(Adeudo adeudo) {
     final posicion = _adeudos.indexOf(adeudo);
     setState(() => DatosDemo.adeudos.remove(adeudo));
+    AlmacenLocal.guardar();
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -57,7 +60,10 @@ class _AdeudosScreenState extends State<AdeudosScreen> {
           action: SnackBarAction(
             label: 'Deshacer',
             onPressed: () =>
-                setState(() => DatosDemo.adeudos.insert(posicion, adeudo)),
+                setState(() {
+                  DatosDemo.adeudos.insert(posicion, adeudo);
+                  AlmacenLocal.guardar();
+                }),
           ),
         ),
       );
@@ -591,7 +597,11 @@ class _FormAdeudoState extends State<_FormAdeudo> {
 
   @override
   Widget build(BuildContext context) {
-    final periodos = Catalogos.periodosHasta(DatosDemo.periodoActual);
+    // Dos listas distintas a propósito: reprobar algo del periodo que apenas
+    // va empezando es imposible, pero estar recursándolo ahorita es el caso
+    // normal, así que ese sí incluye el actual.
+    final periodos = Catalogos.periodosReprobables(DatosDemo.periodoActual);
+    final periodosRecurse = Catalogos.periodosHasta(DatosDemo.periodoActual);
 
     return SafeArea(
       child: SingleChildScrollView(
@@ -628,9 +638,17 @@ class _FormAdeudoState extends State<_FormAdeudo> {
                 textCapitalization: TextCapitalization.words,
                 helperText: 'Escríbela igual que aparece en el SAES. En los '
                     'formatos oficiales le dicen "unidad de aprendizaje".',
-                validator: (v) => (v == null || v.trim().length < 4)
-                    ? 'Escribe el nombre de la unidad'
-                    : null,
+                validator: (v) {
+                  if (v == null || v.trim().length < 4) {
+                    return 'Escribe el nombre de la unidad';
+                  }
+                  // La misma materia dos veces descuadra los contadores y
+                  // saldría repetida en el dictamen. Se compara normalizada
+                  // porque casi nadie la escribe igual las dos veces.
+                  final repetida = DatosDemo.adeudos
+                      .any((a) => a.clave == claveDeMateria(v));
+                  return repetida ? 'Esa materia ya está en tu lista' : null;
+                },
               ),
               const SizedBox(height: AppSpacing.md),
               CamposEnFila(
@@ -698,7 +716,7 @@ class _FormAdeudoState extends State<_FormAdeudo> {
                 const SizedBox(height: AppSpacing.md),
                 GescoSelect<String>(
                   label: 'Periodo en que la recursaste',
-                  opciones: periodos,
+                  opciones: periodosRecurse,
                   value: _periodoRecursada,
                   isRequired: true,
                   onChanged: (v) => setState(() => _periodoRecursada = v),

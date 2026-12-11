@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/models/materia.dart';
@@ -35,6 +36,7 @@ class _Ge01ScreenState extends State<Ge01Screen> {
     final nueva = await pedirMateria(context);
     if (nueva == null) return;
     setState(() => DatosDemo.materiasInscritas.add(nueva));
+    AlmacenLocal.guardar();
   }
 
   Future<void> _editar(Materia materia) async {
@@ -44,11 +46,13 @@ class _Ge01ScreenState extends State<Ge01Screen> {
       final i = DatosDemo.materiasInscritas.indexWhere((m) => m.id == materia.id);
       if (i != -1) DatosDemo.materiasInscritas[i] = cambiada;
     });
+    AlmacenLocal.guardar();
   }
 
   void _quitar(Materia materia) {
     final posicion = _materias.indexOf(materia);
     setState(() => DatosDemo.materiasInscritas.remove(materia));
+    AlmacenLocal.guardar();
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -58,7 +62,10 @@ class _Ge01ScreenState extends State<Ge01Screen> {
           action: SnackBarAction(
             label: 'Deshacer',
             onPressed: () => setState(
-              () => DatosDemo.materiasInscritas.insert(posicion, materia),
+              () {
+                DatosDemo.materiasInscritas.insert(posicion, materia);
+                AlmacenLocal.guardar();
+              },
             ),
           ),
         ),

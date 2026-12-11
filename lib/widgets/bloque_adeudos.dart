@@ -72,6 +72,13 @@ class _FilaAdeudo extends StatelessWidget {
   Widget build(BuildContext context) {
     final desfasada = adeudo.enDesfase(DatosDemo.reloj);
 
+    // El descuadre con el GE-01: aquí dice que no la ha recursado, pero la
+    // trae inscrita como recursamiento este periodo. Antes solo salía en la
+    // pantalla de Adeudos, y el alumno que llegaba por el asistente nunca lo
+    // veía. No se corrige solo: él decide cuál de los dos está bien.
+    final descuadrada = adeudo.vuelta == VueltaAdeudo.sinRecursar &&
+        DatosDemo.laTraeEnRecursamiento(adeudo);
+
     return Container(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sm + 2,
@@ -107,6 +114,30 @@ class _FilaAdeudo extends StatelessWidget {
                     fontWeight: desfasada ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
+                if (descuadrada) ...[
+                  const SizedBox(height: AppSpacing.xxs),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(
+                        Icons.info_outline_rounded,
+                        size: 13,
+                        color: AppColors.dorado,
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          'En el GE-01 la tienes inscrita en recursamiento '
+                          'este periodo, pero aquí dice que todavía no la '
+                          'recursas. Revisa cuál es la buena.',
+                          style: AppTypography.hint.copyWith(
+                            color: AppColors.warningInk,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

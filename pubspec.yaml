@@ -15,6 +15,11 @@ dependencies:
 
   cupertino_icons: ^1.0.8
 
+  # Guarda en el equipo lo que el alumno captura, para que no se pierda al
+  # recargar. En web es el localStorage del navegador; en móvil, las
+  # preferencias de la app. Es el parche de mientras no hay servidor.
+  shared_preferences: ^2.3.2
+
   # Bricolage Grotesque (títulos) y Plus Jakarta Sans (cuerpo).
   # Las descarga la primera vez y las cachea. Si en la escuela hay equipos sin
   # internet, hay que bajarlas a assets/fonts/ y declararlas aquí abajo; el

@@ -163,6 +163,11 @@ class _GescoTextFieldState extends State<GescoTextField> {
             inputFormatters: widget.inputFormatters,
             maxLines: widget.obscureText ? 1 : widget.maxLines,
             validator: widget.validator,
+            // Sin esto el error solo se recalcula al volver a dar guardar: el
+            // alumno corregía el campo y el texto rojo seguía ahí. Con
+            // onUserInteraction no aparece nada hasta que él toca el campo,
+            // y una vez que aparece se quita solo al arreglarlo.
+            autovalidateMode: AutovalidateMode.onUserInteraction,
             onChanged: widget.onChanged,
             autofillHints: widget.autofillHints,
             textInputAction: widget.textInputAction,

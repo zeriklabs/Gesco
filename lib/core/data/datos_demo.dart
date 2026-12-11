@@ -1,6 +1,7 @@
 import '../../widgets/status_pill.dart';
 import '../models/documento.dart';
 import '../models/expediente.dart';
+import '../servicios/estatus_alumno.dart';
 import '../models/materia.dart';
 import '../models/tramite.dart';
 import 'catalogos.dart';
@@ -18,13 +19,13 @@ import 'catalogos.dart';
 /// Está en un solo archivo a propósito: cuando llegue el servidor, se cambia
 /// el origen en un lugar y las pantallas no se enteran.
 abstract final class DatosDemo {
-  static const periodoActual = '27/1';
-  static const periodoLegible = 'Ago 2026 – Ene 2027';
+  static String periodoActual = '27/1';
+  static String periodoLegible = 'Ago 2026 – Ene 2027';
 
-  static const nombreAlumno = 'Ana Martínez';
-  static const boleta = '2020670000';
-  static const carrera = 'Ing. en Sistemas Computacionales';
-  static const grupo = '8CM1';
+  static String nombreAlumno = 'Ana Martínez';
+  static String boleta = '2020670000';
+  static String carrera = 'Ing. en Sistemas Computacionales';
+  static String grupo = '8CM1';
 
   // Historial escolar. En el sistema actual el alumno lo teclea otra vez en
   // cada solicitud que lo pide; aquí sale del expediente.
@@ -34,25 +35,25 @@ abstract final class DatosDemo {
   // 12, el último, que es el único en que sale el aviso de permanencia. La
   // boleta y la fecha de nacimiento se movieron con el ingreso para que
   // cuadren: la boleta empieza con el año en que entró.
-  static const periodoIngresoIpn = '21/1';
-  static const ultimoPeriodoInscrito = '26/2';
-  static const ultimoNivel = 'NIVEL III';
-  static const ultimoGrupo = '8CM1';
+  static String periodoIngresoIpn = '21/1';
+  static String ultimoPeriodoInscrito = '26/2';
+  static String ultimoNivel = 'NIVEL III';
+  static String ultimoGrupo = '8CM1';
 
   /// Periodos en que estuvo de baja temporal.
   ///
   /// Un periodo de baja no se cursa, así que no cuenta ni para el desfase ni
   /// para la permanencia: el reloj se para.
   /// TODO(backend): sale del historial del alumno.
-  static const periodosBajaTemporal = <String>['24/2'];
+  static List<String> periodosBajaTemporal = <String>['24/2'];
 
   /// Con esto se cuentan el desfase y la permanencia. Todo lo que pregunte
   /// "¿cuántos periodos lleva?" tiene que pasar por aquí, o se salta las
   /// bajas.
-  static const reloj = RelojEscolar(
-    periodoActual: periodoActual,
-    periodosDeBaja: periodosBajaTemporal,
-  );
+  static RelojEscolar get reloj => RelojEscolar(
+        periodoActual: periodoActual,
+        periodosDeBaja: periodosBajaTemporal,
+      );
 
   /// Cuánto le queda para terminar la carrera: duración del plan + 4.
   static Permanencia get permanencia => Permanencia(
@@ -63,7 +64,7 @@ abstract final class DatosDemo {
 
   // Datos escolares que el dictamen usa para proponerle una causa al alumno.
   // Los captura él mismo en el paso 4 del registro.
-  static const tipoCarga = 'POR DEBAJO DE LA MÍNIMA';
+  static String tipoCarga = 'POR DEBAJO DE LA MÍNIMA';
   static const provieneDeBaja = false;
   static const cuentaConDictamen = false;
 
@@ -78,7 +79,7 @@ abstract final class DatosDemo {
   static const fechaNacimiento = '08 / Septiembre / 2002';
 
   /// Los datos personales que de verdad se revisan en la reinscripción.
-  static final datosPersonales = <String, String>{
+  static Map<String, String> _semillaDatosPersonales() => <String, String>{
     'Género': 'Femenino',
     'Estado civil': 'Soltero/a',
     'Teléfono fijo': '000 000 0000',
@@ -86,8 +87,11 @@ abstract final class DatosDemo {
     '¿Trabajas?': 'No',
   };
 
+  /// Arranca con la semilla y la sobrescribe lo guardado, si hay.
+  static Map<String, String> datosPersonales = _semillaDatosPersonales();
+
   /// Domicilio estructurado. Si el alumno no lo edita, se oculta el formulario.
-  static final domicilioActual = <String, String>{
+  static Map<String, String> _semillaDomicilioActual() => <String, String>{
     'Calle': 'Av. Siempre Viva',
     'Colonia': 'Centro',
     'N° ext': '100',
@@ -97,7 +101,10 @@ abstract final class DatosDemo {
     'Municipio': 'Zacatecas',
   };
 
-  static final datosTutor = <String, String>{
+  /// Arranca con la semilla y la sobrescribe lo guardado, si hay.
+  static Map<String, String> domicilioActual = _semillaDomicilioActual();
+
+  static Map<String, String> _semillaDatosTutor() => <String, String>{
     'Nombre del tutor': 'Rosa Reyes Luna',
     'Parentesco': 'Madre',
     'Teléfono del tutor': '000 000 0000',
@@ -105,12 +112,15 @@ abstract final class DatosDemo {
     'Domicilio del tutor': 'Mismo que el alumno',
   };
 
+  /// Arranca con la semilla y la sobrescribe lo guardado, si hay.
+  static Map<String, String> datosTutor = _semillaDatosTutor();
+
   /// Las materias del periodo actual.
   ///
   /// Salen del GE-01, que es donde el alumno las inscribe. Tenerlas aquí es
   /// lo que permite que la baja de materias sea una lista con palomitas en
   /// vez de dos listas que el alumno recaptura a mano.
-  static final materiasInscritas = <Materia>[
+  static List<Materia> _semillaMateriasInscritas() => <Materia>[
     const Materia(
       id: 'm-1',
       nombre: 'Bases de Datos Avanzadas',
@@ -142,6 +152,9 @@ abstract final class DatosDemo {
     ),
   ];
 
+  /// Arranca con la semilla y la sobrescribe lo guardado, si hay.
+  static List<Materia> materiasInscritas = _semillaMateriasInscritas();
+
   static int get creditosInscritos =>
       materiasInscritas.fold(0, (suma, m) => suma + m.creditos);
 
@@ -166,7 +179,7 @@ abstract final class DatosDemo {
   /// vuelta son cosas distintas: hay una desfasada que ya recursó, una
   /// desfasada que nunca recursó, y una que va a tiempo aunque la esté
   /// recursando.
-  static final adeudos = <Adeudo>[
+  static List<Adeudo> _semillaAdeudos() => <Adeudo>[
     // Tres periodos: desfasada. Además ya gastó su recursamiento.
     const Adeudo(
       unidadAprendizaje: 'Análisis y Diseño de Algoritmos',
@@ -189,7 +202,7 @@ abstract final class DatosDemo {
     // Dos periodos: todavía a tiempo, y la está recursando ahorita. Coincide
     // a propósito con una de las materias inscritas, para que se vea el
     // cruce de las dos listas.
-    const Adeudo(
+    Adeudo(
       unidadAprendizaje: 'Métodos Numéricos',
       nivel: 'NIVEL I',
       periodoReprobada: '26/1',
@@ -200,20 +213,8 @@ abstract final class DatosDemo {
     ),
   ];
 
-  /// Normaliza un nombre de materia para poder comparar las dos listas.
-  ///
-  /// El alumno teclea el nombre a mano en los adeudos y otra vez en el GE-01,
-  /// y casi nunca lo escribe idéntico. Sin esto, "Métodos Numéricos" y
-  /// "metodos numericos" serían dos materias distintas.
-  static String _clave(String texto) {
-    const con = 'áéíóúüñ';
-    const sin = 'aeiouun';
-    var s = texto.toLowerCase();
-    for (var i = 0; i < con.length; i++) {
-      s = s.replaceAll(con[i], sin[i]);
-    }
-    return s.replaceAll(RegExp('[^a-z0-9]'), '');
-  }
+  /// Arranca con la semilla y la sobrescribe lo guardado, si hay.
+  static List<Adeudo> adeudos = _semillaAdeudos();
 
   /// ¿Trae esta materia inscrita como recursamiento en el periodo actual?
   ///
@@ -222,7 +223,7 @@ abstract final class DatosDemo {
   /// cuadran.
   static bool laTraeEnRecursamiento(Adeudo adeudo) => materiasInscritas.any(
         (m) =>
-            _clave(m.nombre) == _clave(adeudo.unidadAprendizaje) &&
+            claveDeMateria(m.nombre) == adeudo.clave &&
             m.estado.toUpperCase().contains('RECURSA'),
       );
 
@@ -237,6 +238,41 @@ abstract final class DatosDemo {
         (a) => a.vuelta == VueltaAdeudo.sinRecursar && laTraeEnRecursamiento(a),
       )
       .toList();
+
+  /// Vuelca al estado en memoria lo que contestó el servicio.
+  ///
+  /// Las pantallas no le preguntan nada a la red: leen de aquí. Esta es la
+  /// única puerta por la que entra lo que viene de fuera, y corre una sola
+  /// vez al arrancar, antes de que se pinte nada.
+  static void aplicar(EstatusAlumno e) {
+    boleta = e.boleta;
+    nombreAlumno = e.nombre;
+    carrera = e.carrera;
+    grupo = e.grupo;
+    periodoActual = e.periodoActual;
+    periodoLegible = e.periodoLegible;
+    periodoIngresoIpn = e.periodoIngreso;
+    ultimoPeriodoInscrito = e.ultimoPeriodoInscrito;
+    ultimoNivel = e.ultimoNivel;
+    ultimoGrupo = e.ultimoGrupo;
+    periodosBajaTemporal = List.of(e.periodosBajaTemporal);
+    tipoCarga = e.tipoCarga;
+    materiasInscritas = List.of(e.materiasInscritas);
+    adeudos = List.of(e.adeudos);
+  }
+
+  /// Regresa los cinco campos capturables a los datos de ejemplo.
+  ///
+  /// Es lo que usa el botón de borrar datos guardados. Se reconstruyen desde
+  /// las semillas en vez de vaciarse: la demo tiene que volver a arrancar con
+  /// las tres materias desfasadas, que son las que enseñan el caso.
+  static void restablecer() {
+    datosPersonales = _semillaDatosPersonales();
+    domicilioActual = _semillaDomicilioActual();
+    datosTutor = _semillaDatosTutor();
+    materiasInscritas = _semillaMateriasInscritas();
+    adeudos = _semillaAdeudos();
+  }
 
   static String get iniciales {
     final partes = nombreAlumno.split(' ');

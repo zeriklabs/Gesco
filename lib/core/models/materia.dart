@@ -24,6 +24,27 @@ class Materia {
   /// NORMAL, RECURSAMIENTO, ETS… el mismo catálogo que los adeudos.
   final String estado;
 
+  /// Para guardarla en el almacén local.
+  Map<String, dynamic> aJson() => {
+        'id': id,
+        'nombre': nombre,
+        'nivel': nivel,
+        'creditos': creditos,
+        'grupo': grupo,
+        'semestre': semestre,
+        'estado': estado,
+      };
+
+  factory Materia.deJson(Map<String, dynamic> json) => Materia(
+        id: json['id'] as String? ?? '',
+        nombre: json['nombre'] as String? ?? '',
+        nivel: json['nivel'] as String? ?? '',
+        creditos: json['creditos'] as int? ?? 0,
+        grupo: json['grupo'] as String?,
+        semestre: json['semestre'] as String?,
+        estado: json['estado'] as String? ?? 'NORMAL',
+      );
+
   /// La línea corta que la identifica debajo del nombre.
   String get detalle {
     final partes = <String>[

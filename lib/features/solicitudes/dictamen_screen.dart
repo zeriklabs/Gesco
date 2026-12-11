@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/data/catalogos.dart';
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/models/documento.dart';
@@ -87,6 +88,14 @@ class _DictamenScreenState extends State<DictamenScreen> {
   _Paso _paso = _Paso.adeudos;
 
   final _formNumeros = GlobalKey<FormState>();
+
+  /// La tarjeta de los tres números del SAES.
+  ///
+  /// Está aquí para poder llevar la pantalla hasta ella cuando la validación
+  /// falla. Es el único bloque obligatorio del paso 1 y queda hasta abajo:
+  /// sin esto, el alumno picaba Continuar, el error se pintaba fuera de la
+  /// vista y parecía que el botón estaba muerto.
+  final _tarjetaNumeros = GlobalKey();
   final _formSituacion = GlobalKey<FormState>();
 
   String? _causa;
@@ -281,11 +290,13 @@ class _DictamenScreenState extends State<DictamenScreen> {
     final nuevo = await pedirAdeudo(context);
     if (nuevo == null) return;
     setState(() => DatosDemo.adeudos.add(nuevo));
+    AlmacenLocal.guardar();
   }
 
   void _quitarAdeudo(Adeudo adeudo) {
     final posicion = _adeudos.indexOf(adeudo);
     setState(() => DatosDemo.adeudos.remove(adeudo));
+    AlmacenLocal.guardar();
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -295,7 +306,10 @@ class _DictamenScreenState extends State<DictamenScreen> {
           action: SnackBarAction(
             label: 'Deshacer',
             onPressed: () =>
-                setState(() => DatosDemo.adeudos.insert(posicion, adeudo)),
+                setState(() {
+                  DatosDemo.adeudos.insert(posicion, adeudo);
+                  AlmacenLocal.guardar();
+                }),
           ),
         ),
       );
@@ -323,7 +337,10 @@ class _DictamenScreenState extends State<DictamenScreen> {
   void _avanzar() {
     switch (_paso) {
       case _Paso.adeudos:
-        if (!(_formNumeros.currentState?.validate() ?? false)) return;
+        if (!(_formNumeros.currentState?.validate() ?? false)) {
+          _irAlError(_tarjetaNumeros);
+          return;
+        }
         if (_contradiccion != null) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(_contradiccion!)),
@@ -344,6 +361,21 @@ class _DictamenScreenState extends State<DictamenScreen> {
       case _Paso.documentos:
         _generar();
     }
+  }
+
+  /// Lleva la pantalla hasta el bloque que trae el error.
+  ///
+  /// Un error que no se ve no sirve de nada: el alumno se queda picándole al
+  /// botón sin saber qué le falta.
+  void _irAlError(GlobalKey llave) {
+    final destino = llave.currentContext;
+    if (destino == null) return;
+    Scrollable.ensureVisible(
+      destino,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+      alignment: 0.1,
+    );
   }
 
   void _retroceder() =>
@@ -509,6 +541,7 @@ class _DictamenScreenState extends State<DictamenScreen> {
           ),
           const SizedBox(height: AppSpacing.md),
           GescoCard(
+            key: _tarjetaNumeros,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -984,7 +1017,9 @@ class _TarjetaHistorial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const datos = [
+    // Sin const: estos valores los llena el servicio al arrancar, así que
+    // ya no se conocen al compilar.
+    final datos = [
       ('Periodo de ingreso al IPN', DatosDemo.periodoIngresoIpn),
       ('Último periodo inscrito', DatosDemo.ultimoPeriodoInscrito),
       ('Último nivel', DatosDemo.ultimoNivel),

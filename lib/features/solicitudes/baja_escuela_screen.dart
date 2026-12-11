@@ -360,7 +360,9 @@ class _TarjetaHistorial extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const datos = [
+    // Sin const: estos valores los llena el servicio al arrancar, así que
+    // ya no se conocen al compilar.
+    final datos = [
       ('Último nivel', DatosDemo.ultimoNivel),
       ('Último grupo', DatosDemo.ultimoGrupo),
       ('Último periodo inscrito', DatosDemo.ultimoPeriodoInscrito),

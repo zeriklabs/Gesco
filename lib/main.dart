@@ -3,6 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/data/almacen_local.dart';
+import 'core/data/datos_demo.dart';
+import 'core/servicios/estatus_alumno.dart';
+import 'core/servicios/servicio_estatus.dart';
 import 'core/errors/app_error_screen.dart';
 import 'core/theme/app_colors.dart';
 import 'core/theme/app_theme.dart';
@@ -42,8 +46,20 @@ class AuthRouteObserver extends NavigatorObserver {
   }
 }
 
-void main() {
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // El orden importa. Primero lo que dice la escuela, luego encima lo que el
+  // alumno capturó en este equipo: mientras no haya servidor, lo suyo es lo
+  // único que hay. Cuando el servicio exista se invierte, y lo de él pasa a
+  // ser una corrección sobre lo que ya trae el sistema.
+  try {
+    DatosDemo.aplicar(await Servicios.estatus.estatusDe(DatosDemo.boleta));
+  } on EstatusNoDisponible catch (_) {
+    // Se sigue con lo que ya está en memoria. No poder preguntarle a la
+    // escuela no es razón para no abrir la app.
+  }
+  await AlmacenLocal.cargar();
 
   // Configurar la barra de estado con fondo transparente e íconos oscuros por defecto
   SystemChrome.setSystemUIOverlayStyle(

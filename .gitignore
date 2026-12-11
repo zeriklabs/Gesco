@@ -43,3 +43,10 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+# Llaves y secretos: nunca van al repo.
+# La del servicio de la escuela se pasa al compilar:
+#   flutter run --dart-define=GESCO_API_KEY=... --dart-define=GESCO_API_URL=...
+.env
+*.env
+secrets.json
+lib/**/secrets.dart

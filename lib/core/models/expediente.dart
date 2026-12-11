@@ -57,6 +57,17 @@ enum VueltaAdeudo {
   final String queSignifica;
 }
 
+/// Normaliza el nombre de una materia para poder compararlo.
+String claveDeMateria(String texto) {
+  const con = 'áéíóúüñ';
+  const sin = 'aeiouun';
+  var s = texto.toLowerCase();
+  for (var i = 0; i < con.length; i++) {
+    s = s.replaceAll(con[i], sin[i]);
+  }
+  return s.replaceAll(RegExp('[^a-z0-9]'), '');
+}
+
 /// Una unidad de aprendizaje reprobada.
 ///
 /// Vive en el expediente, no dentro de cada solicitud. Ese es el cambio de
@@ -90,6 +101,42 @@ class Adeudo {
 
   /// En qué periodo la registró en recursamiento. `null` si todavía no.
   final String? periodoRecursada;
+
+  /// El nombre sin acentos, sin mayúsculas y sin espacios, para comparar.
+  ///
+  /// El alumno teclea la materia a mano y casi nunca la escribe igual dos
+  /// veces. Sin esto, "Métodos Numéricos" y "metodos numericos" entraban
+  /// como dos adeudos distintos y los contadores salían inflados.
+  String get clave => claveDeMateria(unidadAprendizaje);
+
+  /// Para guardarlo en el almacén local. La vuelta se guarda por nombre y no
+  /// por posición: si mañana se agrega un valor al enum en medio, lo que ya
+  /// estaba guardado sigue leyéndose bien.
+  Map<String, dynamic> aJson() => {
+        'unidadAprendizaje': unidadAprendizaje,
+        'nivel': nivel,
+        'periodoReprobada': periodoReprobada,
+        'semestreReprobada': semestreReprobada,
+        'estado': estado,
+        'vuelta': vuelta.name,
+        'periodoRecursada': periodoRecursada,
+      };
+
+  /// Lo contrario. Si el JSON trae basura en un campo opcional, se usa el
+  /// valor por omisión en vez de tronar: es preferible un adeudo incompleto a
+  /// perder todo el expediente guardado.
+  factory Adeudo.deJson(Map<String, dynamic> json) => Adeudo(
+        unidadAprendizaje: json['unidadAprendizaje'] as String? ?? '',
+        nivel: json['nivel'] as String? ?? '',
+        periodoReprobada: json['periodoReprobada'] as String? ?? '',
+        semestreReprobada: json['semestreReprobada'] as String?,
+        estado: json['estado'] as String? ?? 'NORMAL',
+        vuelta: VueltaAdeudo.values.firstWhere(
+          (v) => v.name == json['vuelta'],
+          orElse: () => VueltaAdeudo.sinRecursar,
+        ),
+        periodoRecursada: json['periodoRecursada'] as String?,
+      );
 
   /// La está llevando otra vez ahorita; todavía no se sabe en qué queda.
   bool get enRecursamiento => vuelta == VueltaAdeudo.recursando;

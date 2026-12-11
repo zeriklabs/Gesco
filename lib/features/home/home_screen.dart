@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/layout/secciones.dart';
@@ -383,6 +384,12 @@ class _ChipUsuario extends StatelessWidget {
             ),
           ),
           IconButton(
+            onPressed: () => borrarDatosGuardados(context),
+            tooltip: 'Borrar datos guardados',
+            icon: const Icon(Icons.restart_alt_rounded, size: 18),
+            color: AppColors.onGuindaFaint,
+          ),
+          IconButton(
             onPressed: () => cerrarSesion(context),
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout_rounded, size: 18),
@@ -428,6 +435,54 @@ void cerrarSesion(BuildContext context) {
             foregroundColor: AppColors.onGuinda,
           ),
           child: const Text('Cerrar sesión'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Tira lo que se guardó en el equipo y regresa a los datos de ejemplo.
+///
+/// Está para poder enseñar la demo varias veces seguidas sin arrastrar lo que
+/// se capturó en la pasada anterior. Cuando exista el servidor, este botón se
+/// va: ahí los datos son del alumno y no se borran desde la app.
+void borrarDatosGuardados(BuildContext context) {
+  showDialog(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text('¿Borrar lo capturado?', style: AppTypography.titleLarge),
+      content: Text(
+        'Se van los adeudos, las materias del GE-01 y los datos del '
+        'expediente que hayas editado, y todo regresa a como venía. No se '
+        'puede deshacer.',
+        style: AppTypography.bodyMedium,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: () async {
+            Navigator.of(dialogContext).pop();
+            await AlmacenLocal.borrar();
+            if (!context.mounted) return;
+            Navigator.of(context).pushAndRemoveUntil(
+              MaterialPageRoute(builder: (_) => const HomeScreen()),
+              (route) => false,
+            );
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Listo, quedó como al principio.'),
+                backgroundColor: AppColors.guinda,
+              ),
+            );
+          },
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.guinda,
+            foregroundColor: AppColors.onGuinda,
+          ),
+          child: const Text('Borrar'),
         ),
       ],
     ),

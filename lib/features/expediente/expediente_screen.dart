@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/layout/secciones.dart';
@@ -497,6 +498,7 @@ void _mostrarModalEditarAdeudos(BuildContext context, VoidCallback onActualizar)
           final nuevo = await pedirAdeudo(ctx);
           if (nuevo == null) return;
           setModalState(() => DatosDemo.adeudos.add(nuevo));
+          AlmacenLocal.guardar();
           onActualizar();
         }
 
@@ -557,6 +559,7 @@ void _mostrarModalEditarAdeudos(BuildContext context, VoidCallback onActualizar)
                       setModalState(() {
                         DatosDemo.adeudos.remove(a);
                       });
+                      AlmacenLocal.guardar();
                       onActualizar();
                     },
                     textoVacio:

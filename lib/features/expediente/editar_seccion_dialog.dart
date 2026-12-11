@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/data/catalogos.dart';
 import '../../core/data/codigos_postales.dart';
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/models/expediente.dart';
 import '../../core/theme/app_colors.dart';
@@ -224,6 +225,8 @@ class _EditarSeccionDialogState extends State<EditarSeccionDialog> {
         break;
     }
 
+    // Lo editado se baja al equipo para que siga ahí al recargar.
+    AlmacenLocal.guardar();
     Navigator.of(context).pop(true);
   }
 

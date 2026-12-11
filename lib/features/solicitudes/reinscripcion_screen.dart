@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/data/catalogos.dart';
 import '../../core/data/codigos_postales.dart';
+import '../../core/data/almacen_local.dart';
 import '../../core/data/datos_demo.dart';
 import '../../core/layout/breakpoints.dart';
 import '../../core/models/documento.dart';
@@ -246,6 +247,9 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
           _datosTrabajoController.text.trim();
     }
 
+    // Todo lo del paso 1 ya quedó en DatosDemo; se baja al equipo de una vez.
+    AlmacenLocal.guardar();
+
     setState(() {
       _paso = _Paso.adeudos;
     });
@@ -370,6 +374,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
     if (nuevo == null) return;
     setState(() {
       DatosDemo.adeudos.add(nuevo);
+      AlmacenLocal.guardar();
     });
   }
 
@@ -377,6 +382,7 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
     final posicion = _adeudos.indexOf(adeudo);
     setState(() {
       DatosDemo.adeudos.remove(adeudo);
+      AlmacenLocal.guardar();
     });
 
     ScaffoldMessenger.of(context)
@@ -387,7 +393,10 @@ class _ReinscripcionScreenState extends State<ReinscripcionScreen> {
           action: SnackBarAction(
             label: 'Deshacer',
             onPressed: () =>
-                setState(() => DatosDemo.adeudos.insert(posicion, adeudo)),
+                setState(() {
+                  DatosDemo.adeudos.insert(posicion, adeudo);
+                  AlmacenLocal.guardar();
+                }),
           ),
         ),
       );

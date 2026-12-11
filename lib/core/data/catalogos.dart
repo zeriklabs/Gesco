@@ -156,6 +156,15 @@ abstract final class Catalogos {
   /// Se generan hacia atrás desde el periodo actual: nadie reprobó algo en un
   /// periodo que todavía no ocurre. Ocho años cubren cualquier caso real,
   /// incluido el de quien va a dictamen por exceder el tiempo reglamentario.
+  /// Los periodos en que ya se pudo haber reprobado algo.
+  ///
+  /// Es [periodosHasta] sin el periodo actual: ese todavía no termina, así
+  /// que no hay calificaciones y no se puede deber nada de él. Dejarlo en la
+  /// lista permitía decir que reprobaste una materia en un periodo que no ha
+  /// pasado, y de ahí salían desfases negativos.
+  static List<String> periodosReprobables(String actual, {int anios = 8}) =>
+      periodosHasta(actual, anios: anios).skip(1).toList();
+
   static List<String> periodosHasta(String actual, {int anios = 8}) {
     final partes = actual.split('/');
     final anio = int.tryParse(partes.first) ?? 27;
