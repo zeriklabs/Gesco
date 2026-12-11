@@ -97,7 +97,9 @@ class _TarjetaDictamen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final texto = DatosDemoConsejo.texto(caso.textoId);
+    final vigente = caso.vigente;
+    final texto = DatosDemoConsejo.texto(vigente?.textoId);
+    final anteriores = caso.dictamenes.length - 1;
 
     return GescoCard(
       padding: const EdgeInsets.all(AppSpacing.md + 2),
@@ -124,6 +126,21 @@ class _TarjetaDictamen extends StatelessWidget {
                   ],
                 ),
               ),
+              if (caso.cuantos > 1)
+                Container(
+                  margin: const EdgeInsets.only(right: AppSpacing.xs),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningTint,
+                    borderRadius: BorderRadius.circular(AppRadius.xs),
+                  ),
+                  child: Text(
+                    '${caso.cuantos} dictámenes',
+                    style:
+                        AppTypography.pill.copyWith(color: AppColors.warningInk),
+                  ),
+                ),
               IconButton(
                 onPressed: onEditar,
                 tooltip: 'Corregir el dictamen',
@@ -161,10 +178,20 @@ class _TarjetaDictamen extends StatelessWidget {
                     color: AppColors.guinda,
                   ),
                 ),
-                if (caso.nota3.isNotEmpty) ...[
+                if (vigente != null) ...[
+                  const SizedBox(height: 3),
+                  Text(
+                    'Emitido en el periodo ${vigente.periodo} · '
+                    'cubre ${vigente.periodosQueCubre} periodo'
+                    '${vigente.periodosQueCubre == 1 ? '' : 's'} · '
+                    'sesión ${vigente.sesion.numeroAbreviado}',
+                    style: AppTypography.hint,
+                  ),
+                ],
+                if (vigente != null && vigente.nota3.isNotEmpty) ...[
                   const SizedBox(height: 4),
                   Text(
-                    caso.nota3,
+                    vigente.nota3,
                     style: AppTypography.hint.copyWith(
                       color: AppColors.inkSecondary,
                       height: 1.45,
@@ -174,6 +201,15 @@ class _TarjetaDictamen extends StatelessWidget {
               ],
             ),
           ),
+          if (anteriores > 0) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              anteriores == 1
+                  ? 'Tiene otro dictamen anterior.'
+                  : 'Tiene otros $anteriores dictámenes anteriores.',
+              style: AppTypography.hint,
+            ),
+          ],
         ],
       ),
     );
@@ -196,11 +232,15 @@ class DictaminarScreen extends StatefulWidget {
 }
 
 class _DictaminarScreenState extends State<DictaminarScreen> {
-  late String? _textoId = widget.caso.textoId;
+  /// `true` cuando se está corrigiendo el dictamen que ya tenía, y `false`
+  /// cuando se le va a emitir uno nuevo encima de los que ya tiene.
+  late final bool _corrigiendo = widget.caso.tieneDictamen;
+
+  late String? _textoId = widget.caso.vigente?.textoId;
   late final _nota3 = TextEditingController(
-    text: widget.caso.nota3.isEmpty
-        ? widget.caso.nota3Sugerida
-        : widget.caso.nota3,
+    text: _corrigiendo
+        ? widget.caso.vigente!.nota3
+        : widget.caso.nota3Sugerida,
   );
 
   @override
@@ -210,17 +250,38 @@ class _DictaminarScreenState extends State<DictaminarScreen> {
   }
 
   void _guardar() {
+    // La sesión se copia aquí, al emitir. De ahí en adelante este dictamen
+    // se imprime con esta, aunque el consejo cambie de presidente.
+    final dictamen = Dictamen(
+      periodo: _corrigiendo
+          ? widget.caso.vigente!.periodo
+          : DatosDemoConsejo.periodoActivo,
+      textoId: _textoId!,
+      nota3: _nota3.text.trim(),
+      periodosQueCubre: _periodosDelTexto(_textoId!),
+      sesion: _corrigiendo
+          ? widget.caso.vigente!.sesion
+          : DatosDemoConsejo.sesion,
+    );
+
     DatosDemoConsejo.guardarCaso(
-      widget.caso.copyWith(
-        etapa: EtapaPredictamen.dictaminado,
-        textoId: _textoId,
-        nota3: _nota3.text.trim(),
-      ),
+      _corrigiendo
+          ? widget.caso.conVigenteCambiado(dictamen)
+          : widget.caso.con(dictamen),
     );
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Dictamen guardado para ${widget.caso.nombre}')),
     );
+  }
+
+  /// Cuántos periodos cubre, leído del título del texto: el `(2 p.e.)`.
+  ///
+  /// Sale del título y no se teclea porque es parte de la resolución, no una
+  /// decisión aparte de quien captura.
+  static int _periodosDelTexto(String id) {
+    final titulo = DatosDemoConsejo.texto(id)?.titulo ?? '';
+    return titulo.contains('2 p.e.') ? 2 : 1;
   }
 
   @override
@@ -308,6 +369,14 @@ class _DictaminarScreenState extends State<DictaminarScreen> {
                       caso: widget.caso,
                       texto: elegido,
                       nota3: _nota3.text,
+                      // Corrigiendo uno viejo se ve con su sesión; emitiendo
+                      // uno nuevo, con la de hoy.
+                      sesion: _corrigiendo
+                          ? widget.caso.vigente!.sesion
+                          : DatosDemoConsejo.sesion,
+                      periodo: _corrigiendo
+                          ? widget.caso.vigente!.periodo
+                          : DatosDemoConsejo.periodoActivo,
                     ),
                   ],
                 ],
@@ -334,7 +403,11 @@ class _DictaminarScreenState extends State<DictaminarScreen> {
                   child: Text(
                     _textoId == null
                         ? 'Elige un texto para poder guardar'
-                        : 'Listo para guardar',
+                        : _corrigiendo
+                            ? 'Corrige el dictamen que ya tiene'
+                            : 'Se le emite su '
+                                '${CasoConsejo.ordinalDictamen(widget.caso.cuantos + 1).toLowerCase()} '
+                                'dictamen',
                     style: AppTypography.bodyMedium.copyWith(
                       fontWeight: FontWeight.w700,
                       color: AppColors.muted,
@@ -345,7 +418,9 @@ class _DictaminarScreenState extends State<DictaminarScreen> {
                 FilledButton.icon(
                   onPressed: _textoId == null ? null : _guardar,
                   icon: const Icon(Icons.check_rounded, size: 18),
-                  label: const Text('Guardar dictamen'),
+                  label: Text(
+                    _corrigiendo ? 'Guardar cambios' : 'Emitir dictamen',
+                  ),
                 ),
               ],
             ),
@@ -379,9 +454,9 @@ class _Contexto extends StatelessWidget {
                   style: AppTypography.titleLarge.copyWith(fontSize: 15),
                 ),
               ),
-              if (caso.periodosEnDictamen > 1)
+              if (caso.cuantos > 0)
                 Text(
-                  '${caso.periodosEnDictamen}º dictamen',
+                  'Ya lleva ${caso.cuantos}',
                   style: AppTypography.pill
                       .copyWith(color: AppColors.warningInk),
                 ),
@@ -472,21 +547,27 @@ class _OpcionTexto extends StatelessWidget {
 }
 
 /// Cómo va a salir impreso.
+///
+/// La sesión y el periodo entran por parámetro, no se leen de la sesión
+/// activa. Un dictamen viejo se ve —y se imprime— con el consejo que lo
+/// firmó y con las fechas de su periodo, no con las de hoy.
 class _VistaPreviaDictamen extends StatelessWidget {
   const _VistaPreviaDictamen({
     required this.caso,
     required this.texto,
     required this.nota3,
+    required this.sesion,
+    required this.periodo,
   });
 
   final CasoConsejo caso;
   final TextoDictamen texto;
   final String nota3;
+  final SesionConsejo sesion;
+  final Periodo periodo;
 
   @override
   Widget build(BuildContext context) {
-    final sesion = DatosDemoConsejo.sesion;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -520,7 +601,7 @@ class _VistaPreviaDictamen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.md),
               Text(
-                texto.resolver(DatosDemoConsejo.periodoActivo),
+                texto.resolver(periodo),
                 style: _serif(11.5).copyWith(height: 1.6),
                 textAlign: TextAlign.justify,
               ),

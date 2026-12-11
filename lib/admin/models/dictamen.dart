@@ -89,14 +89,61 @@ class TextoDictamen {
 }
 
 /// En qué va un alumno dentro del proceso de dictamen.
+///
+/// [enConsejoGeneral] no es el final del camino de arriba: es una rama. Uno
+/// de los doce textos, `cosie cg`, dice *"se manda a la Comisión de Situación
+/// Escolar del Consejo General Consultivo"* — o sea, el Consejo Técnico no
+/// resuelve el caso, lo pasa hacia arriba. Por eso no existe ningún texto de
+/// extensión de tiempo: esa no la resuelve el CT.
 enum EtapaPredictamen {
   solicito('Solicitó predictamen'),
   entregoDocumentos('Entregó documentos'),
-  dictaminado('Con dictamen');
+  dictaminado('Con dictamen'),
+  enConsejoGeneral('Se mandó al Consejo General');
 
   const EtapaPredictamen(this.etiqueta);
 
   final String etiqueta;
+}
+
+/// Un dictamen que ya se emitió.
+///
+/// Es una cosa con nombre propio y no un par de campos del caso, porque **un
+/// alumno puede tener varios**: dos del Consejo Técnico por la misma causa, y
+/// de ahí el caso se va al Consejo General.
+///
+/// Lo importante es [sesion]. Los datos del consejo que firma —número, fecha,
+/// presidente, secretario— se copian aquí **al emitirlo** y ya no se vuelven
+/// a tocar. Antes se leían de la sesión activa al momento de imprimir, así
+/// que reimprimir un dictamen del año pasado lo sacaba firmado por el
+/// presidente de hoy y con la fecha de hoy. Es un documento oficial: dice lo
+/// que dijo el consejo que lo resolvió, no lo que diga el de ahorita.
+class Dictamen {
+  const Dictamen({
+    required this.periodo,
+    required this.textoId,
+    required this.sesion,
+    this.nota3 = '',
+    this.periodosQueCubre = 1,
+  });
+
+  /// El periodo escolar en que se emitió, para resolver su texto con las
+  /// fechas de entonces y no con las de hoy.
+  final Periodo periodo;
+
+  /// Cuál de los doce textos le tocó.
+  final String textoId;
+
+  /// La sesión del consejo que lo resolvió, congelada.
+  final SesionConsejo sesion;
+
+  /// El texto libre, normalmente la lista de materias.
+  final String nota3;
+
+  /// Cuántos periodos escolares cubre: el `(1 p.e.)` / `(2 p.e.)` del título
+  /// del texto. **No es el número de dictamen** — ese se cuenta aparte, y
+  /// confundirlos era justo el error que tenía la nota 3.
+  final int periodosQueCubre;
 }
 
 /// Un alumno en el proceso del Consejo Técnico.
@@ -108,9 +155,7 @@ class CasoConsejo {
     required this.etapa,
     this.documentos = const [],
     this.materiasAdeudadas = const [],
-    this.periodosEnDictamen = 1,
-    this.textoId,
-    this.nota3 = '',
+    this.dictamenes = const [],
     this.solicitadoEl,
   });
 
@@ -126,37 +171,47 @@ class CasoConsejo {
   /// la nota 3 cada vez.
   final List<String> materiasAdeudadas;
 
-  /// Cuántos periodos escolares lleva en dictamen. Es el "(1 p.e.)" y
-  /// "(2 p.e.)" de los títulos de los textos.
-  final int periodosEnDictamen;
-
-  /// Cuál de los doce textos le tocó.
-  final String? textoId;
-
-  /// El texto libre que acompaña al dictamen, normalmente la lista de
-  /// materias.
-  final String nota3;
+  /// Los dictámenes que ya se le emitieron, del más viejo al más nuevo.
+  final List<Dictamen> dictamenes;
 
   final DateTime? solicitadoEl;
 
-  bool get tieneDictamen => textoId != null;
+  bool get tieneDictamen => dictamenes.isNotEmpty;
 
-  /// La nota 3 armada con lo que el sistema ya sabe.
+  /// El último que se le emitió, que es el que vale hoy.
+  Dictamen? get vigente => dictamenes.isEmpty ? null : dictamenes.last;
+
+  /// Cuántos lleva. Esto —y no los periodos que cubre cada uno— es lo que
+  /// hace que un dictamen sea el primero, el segundo o el tercero.
+  int get cuantos => dictamenes.length;
+
+  /// La nota 3 armada con lo que el sistema ya sabe, para el dictamen que
+  /// está por emitirse.
   ///
   /// Hoy quien captura la escribe a mano, mirando el expediente en otra
   /// pantalla. Las materias ya están en la base.
+  ///
+  /// El ordinal sale de cuántos dictámenes lleva. Antes salía del `(1 p.e.)`
+  /// / `(2 p.e.)` del texto, que es **cuántos periodos cubre** el dictamen:
+  /// con eso, un alumno con dos dictámenes de un periodo cada uno salía con
+  /// "PRIMER DICTAMEN" las dos veces, impreso.
   String get nota3Sugerida {
     if (materiasAdeudadas.isEmpty) return '';
     final cuales = materiasAdeudadas.join(', ');
-    return periodosEnDictamen > 1
-        ? 'SEGUNDO DICTAMEN POR: $cuales.'
-        : 'PRIMER DICTAMEN POR: $cuales.';
+    return '${ordinalDictamen(cuantos + 1)} DICTAMEN POR: $cuales.';
   }
+
+  static String ordinalDictamen(int numero) => switch (numero) {
+        1 => 'PRIMER',
+        2 => 'SEGUNDO',
+        3 => 'TERCER',
+        4 => 'CUARTO',
+        _ => '$numeroº',
+      };
 
   CasoConsejo copyWith({
     EtapaPredictamen? etapa,
-    String? textoId,
-    String? nota3,
+    List<Dictamen>? dictamenes,
   }) {
     return CasoConsejo(
       boleta: boleta,
@@ -165,12 +220,23 @@ class CasoConsejo {
       etapa: etapa ?? this.etapa,
       documentos: documentos,
       materiasAdeudadas: materiasAdeudadas,
-      periodosEnDictamen: periodosEnDictamen,
-      textoId: textoId ?? this.textoId,
-      nota3: nota3 ?? this.nota3,
+      dictamenes: dictamenes ?? this.dictamenes,
       solicitadoEl: solicitadoEl,
     );
   }
+
+  /// Agrega un dictamen y deja el caso dictaminado.
+  CasoConsejo con(Dictamen dictamen) => copyWith(
+        etapa: EtapaPredictamen.dictaminado,
+        dictamenes: [...dictamenes, dictamen],
+      );
+
+  /// Reemplaza el último dictamen, para cuando se corrige el que se acaba de
+  /// emitir en vez de emitir otro.
+  CasoConsejo conVigenteCambiado(Dictamen dictamen) => copyWith(
+        etapa: EtapaPredictamen.dictaminado,
+        dictamenes: [...dictamenes.take(dictamenes.length - 1), dictamen],
+      );
 }
 
 /// Los datos de la sesión del consejo que se imprimen en cada dictamen.

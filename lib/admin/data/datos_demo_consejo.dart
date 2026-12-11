@@ -143,6 +143,19 @@ abstract final class DatosDemoConsejo {
     if (i != -1) textos[i] = texto;
   }
 
+  /// La sesion que firmo los dictamenes del periodo pasado.
+  ///
+  /// Existe para poder ver que un dictamen viejo se imprime con **su** sesion
+  /// y no con la de hoy.
+  static const sesionAnterior = SesionConsejo(
+    numeroConsejo: 'X',
+    fechaSesion: '04 DE MARZO DE 2026',
+    numeroSesion: 'PRIMERA SESIÓN ORDINARIA',
+    numeroAbreviado: '1RA. ORD.',
+    presidente: 'M. EN C. PRESIDENTE ANTERIOR',
+    secretario: 'M.I.S. SECRETARIO ANTERIOR',
+  );
+
   static var sesion = const SesionConsejo(
     numeroConsejo: 'XI',
     fechaSesion: '08 DE SEPTIEMBRE DE 2026',
@@ -200,7 +213,16 @@ abstract final class DatosDemoConsejo {
         'estado general SAES',
       ],
       materiasAdeudadas: const ['MATEMÁTICAS DISCRETAS'],
-      periodosEnDictamen: 2,
+      // Ya trae un dictamen del periodo pasado y viene por el segundo. La
+      // sesion que lo firmo es otra, y por eso va guardada con el.
+      dictamenes: [
+        Dictamen(
+          periodo: const Periodo(26, 2),
+          textoId: 'solo-recursar-1',
+          nota3: 'PRIMER DICTAMEN POR: MATEMÁTICAS DISCRETAS.',
+          sesion: sesionAnterior,
+        ),
+      ],
       solicitadoEl: DateTime(2026, 10, 2),
     ),
     CasoConsejo(
@@ -210,8 +232,14 @@ abstract final class DatosDemoConsejo {
       etapa: EtapaPredictamen.dictaminado,
       documentos: const ['oficio_cosie', 'solicitud_dictamen', 'boleta saes'],
       materiasAdeudadas: const ['ESTÁTICA'],
-      textoId: 'solo-recursar-1',
-      nota3: 'PRIMER DICTAMEN POR: ESTÁTICA.',
+      dictamenes: [
+        Dictamen(
+          periodo: const Periodo(27, 1),
+          textoId: 'solo-recursar-1',
+          nota3: 'PRIMER DICTAMEN POR: ESTÁTICA.',
+          sesion: sesion,
+        ),
+      ],
       solicitadoEl: DateTime(2026, 9, 28),
     ),
     CasoConsejo(
@@ -221,9 +249,39 @@ abstract final class DatosDemoConsejo {
       etapa: EtapaPredictamen.dictaminado,
       documentos: const ['oficio_cosie', 'solicitud_dictamen', 'boleta saes'],
       materiasAdeudadas: const [],
-      textoId: 'debajo-minima-1',
-      nota3: '',
+      dictamenes: [
+        Dictamen(
+          periodo: const Periodo(27, 1),
+          textoId: 'debajo-minima-1',
+          sesion: sesion,
+        ),
+      ],
       solicitadoEl: DateTime(2026, 9, 25),
+    ),
+    CasoConsejo(
+      boleta: '2023670017',
+      nombre: 'DELGADO RIVERA PAOLA',
+      carrera: 'ING. EN ALIMENTOS',
+      etapa: EtapaPredictamen.enConsejoGeneral,
+      documentos: const ['oficio_cosie', 'solicitud_dictamen', 'boleta saes'],
+      materiasAdeudadas: const ['BALANCE DE MATERIA Y ENERGÍA'],
+      // Ya gasto sus dos del Consejo Tecnico, asi que el caso se fue arriba.
+      dictamenes: [
+        Dictamen(
+          periodo: const Periodo(26, 1),
+          textoId: 'solo-recursar-1',
+          nota3: 'PRIMER DICTAMEN POR: BALANCE DE MATERIA Y ENERGÍA.',
+          sesion: sesionAnterior,
+        ),
+        Dictamen(
+          periodo: const Periodo(26, 2),
+          textoId: 'solo-recursar-2',
+          nota3: 'SEGUNDO DICTAMEN POR: BALANCE DE MATERIA Y ENERGÍA.',
+          periodosQueCubre: 2,
+          sesion: sesionAnterior,
+        ),
+      ],
+      solicitadoEl: DateTime(2026, 9, 20),
     ),
   ];
 

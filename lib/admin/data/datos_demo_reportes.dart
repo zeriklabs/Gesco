@@ -60,8 +60,9 @@ abstract final class DatosDemoReportes {
             'boleta': c.boleta,
             'alumno': c.nombre,
             'carrera': c.carrera,
-            'pe': '${c.periodosEnDictamen}',
-            'dictamen': DatosDemoConsejo.texto(c.textoId)?.titulo ?? '—',
+            'pe': '${c.cuantos}',
+            'dictamen':
+                DatosDemoConsejo.texto(c.vigente?.textoId)?.titulo ?? '—',
             'etapa': c.etapa.etiqueta,
           },
         ),
@@ -78,6 +79,7 @@ abstract final class DatosDemoReportes {
         EtapaPredictamen.solicito => TonoFila.falta,
         EtapaPredictamen.entregoDocumentos => TonoFila.enCurso,
         EtapaPredictamen.dictaminado => TonoFila.listo,
+        EtapaPredictamen.enConsejoGeneral => TonoFila.enCurso,
       };
 
   /// Las etapas del reporte con su cuenta, en el orden en que avanzan.

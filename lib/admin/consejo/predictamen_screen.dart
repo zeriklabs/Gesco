@@ -231,7 +231,7 @@ class _TarjetaCaso extends StatelessWidget {
                   ],
                 ),
               ),
-              if (caso.periodosEnDictamen > 1) ...[
+              if (caso.cuantos > 0) ...[
                 const SizedBox(width: AppSpacing.xs),
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -243,7 +243,7 @@ class _TarjetaCaso extends StatelessWidget {
                     borderRadius: BorderRadius.circular(AppRadius.xs),
                   ),
                   child: Text(
-                    '${caso.periodosEnDictamen}º dictamen',
+                    '${caso.cuantos} dictamen${caso.cuantos == 1 ? '' : 'es'}',
                     style: AppTypography.pill
                         .copyWith(color: AppColors.warningInk),
                   ),
