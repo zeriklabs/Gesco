@@ -78,8 +78,11 @@ abstract final class Validators {
     final v = valor?.trim() ?? '';
     if (v.isEmpty) return obligatorio ? 'Escribe el teléfono' : null;
     final digitos = v.replaceAll(RegExp(r'\D'), '');
-    if (digitos.length != 10) {
+    if (digitos.length < 10) {
       return 'Faltan dígitos: son 10 en total, llevas ${digitos.length}';
+    }
+    if (digitos.length > 10) {
+      return 'Sobran dígitos: son 10 en total, llevas ${digitos.length}';
     }
     return null;
   }

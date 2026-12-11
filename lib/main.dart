@@ -155,8 +155,69 @@ class GescoApp extends StatelessWidget {
           }
           return null;
         },
+        // Sin esto, una direccion mal escrita lanzaba una excepcion y dejaba
+        // al usuario en el login sin explicarle nada.
+        onUnknownRoute: (settings) => MaterialPageRoute(
+          builder: (_) => PantallaNoEncontrada(ruta: settings.name),
+          settings: const RouteSettings(name: '/no-encontrado'),
+        ),
         home: const LoginScreen(
           key: ValueKey('login-screen-home'),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lo que sale cuando la dirección no existe.
+///
+/// Antes no había nada: una ruta desconocida lanzaba una excepción y dejaba
+/// al usuario en el login sin decirle qué pasó.
+class PantallaNoEncontrada extends StatelessWidget {
+  const PantallaNoEncontrada({super.key, this.ruta});
+
+  final String? ruta;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.explore_off_outlined,
+                    size: 44, color: AppColors.placeholder),
+                const SizedBox(height: 16),
+                Text(
+                  'Esta página no existe',
+                  style: Theme.of(context).textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  ruta == null
+                      ? 'La dirección que abriste no corresponde a ninguna '
+                          'pantalla de GESCO.'
+                      : 'No hay ninguna pantalla en "$ruta".',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil(
+                    '/login',
+                    (_) => false,
+                  ),
+                  icon: const Icon(Icons.login_rounded, size: 18),
+                  label: const Text('Ir al inicio de sesión'),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

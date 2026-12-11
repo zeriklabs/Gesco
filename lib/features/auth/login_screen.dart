@@ -369,7 +369,29 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () {},
+                  // TODO(backend): recuperar la contrasena necesita servidor
+                  // y correo. Mientras no exista, el boton dice a donde ir de
+                  // verdad en vez de no hacer nada.
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: Text('Recuperar tu contraseña',
+                          style: AppTypography.titleLarge),
+                      content: Text(
+                        'Todavía no se puede desde aquí. Pídelo en Gestión '
+                        'Escolar:\n\ngescolar-upiiz@ipn.mx\n'
+                        '492 92 55 998, ext. 83514 y 83515\n'
+                        'De 9:00 a 16:00 h',
+                        style: AppTypography.bodyMedium.copyWith(height: 1.6),
+                      ),
+                      actions: [
+                        FilledButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          child: const Text('Entendido'),
+                        ),
+                      ],
+                    ),
+                  ),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.muted,
                     padding: const EdgeInsets.symmetric(horizontal: 4),

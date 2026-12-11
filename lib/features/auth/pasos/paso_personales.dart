@@ -416,7 +416,10 @@ class _AvisoAutocompletado extends StatelessWidget {
           const SizedBox(width: AppSpacing.xs),
           Expanded(
             child: Text(
-              '$cantidad campos se llenaron solos con tu CURP',
+              // No todos salen del CURP: del CURP vienen cuatro, los demas
+              // son del codigo postal y del domicilio del tutor. Decir "con
+              // tu CURP" hacia que el numero no cuadrara con lo que se ve.
+              '$cantidad campos se llenaron solos',
               style: AppTypography.bodyMedium.copyWith(
                 fontWeight: FontWeight.w700,
                 color: AppColors.successInk,

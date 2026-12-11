@@ -5,7 +5,7 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_spacing.dart';
 import '../core/theme/app_typography.dart';
 import '../widgets/brand_mark.dart';
-import '../features/auth/login_screen.dart';
+import '../features/home/home_screen.dart' show cerrarSesion;
 import 'catalogos/catalogos_screen.dart';
 import 'consejo/consejo_screen.dart';
 import 'core/secciones_admin.dart';
@@ -55,7 +55,15 @@ class _AdminShellState extends State<AdminShell> {
       body: SafeArea(bottom: false, child: _contenido),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _seccion.index,
-        onDestinationSelected: (i) => _ir(SeccionAdmin.values[i]),
+        // Abajo de 1100 px no habia forma de cerrar sesion: el boton solo
+        // existia en el menu lateral de escritorio.
+        onDestinationSelected: (i) {
+          if (i < SeccionAdmin.values.length) {
+            _ir(SeccionAdmin.values[i]);
+          } else {
+            cerrarSesion(context);
+          }
+        },
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         indicatorColor: AppColors.dangerTint,
@@ -69,6 +77,12 @@ class _AdminShellState extends State<AdminShell> {
               label: s.tituloCorto,
               tooltip: s.titulo,
             ),
+          const NavigationDestination(
+            icon: Icon(Icons.logout_rounded, color: AppColors.placeholder),
+            selectedIcon: Icon(Icons.logout_rounded, color: AppColors.guinda),
+            label: 'Salir',
+            tooltip: 'Cerrar sesión',
+          ),
         ],
       ),
     );
@@ -269,12 +283,9 @@ class _ChipUsuario extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () {
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-                (_) => false,
-              );
-            },
+            // El mismo de siempre, con confirmacion y aviso: antes el admin
+            // salia de golpe y el alumno no.
+            onPressed: () => cerrarSesion(context),
             tooltip: 'Cerrar sesión',
             icon: const Icon(Icons.logout_rounded, size: 18),
             color: AppColors.onGuindaFaint,

@@ -391,11 +391,12 @@ class _AvisoGuardado extends StatelessWidget {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.save_outlined, size: 14, color: AppColors.muted),
+        const Icon(Icons.info_outline_rounded,
+            size: 14, color: AppColors.muted),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            'Se guarda solo: puedes salir y volver después',
+            'Termínalo de una vez: todavía no se guarda el avance',
             style: AppTypography.hint,
             overflow: TextOverflow.ellipsis,
           ),
@@ -477,9 +478,12 @@ class _RielPasos extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 6),
+              // TODO(backend): cuando haya servidor, esto si se va a poder
+              // guardar. Mientras no exista, prometerlo era mentira: salirse
+              // del registro pierde todo lo capturado.
               Text(
-                'Puedes salir cuando quieras: se guarda solo y regresas donde '
-                'te quedaste.',
+                'Hazlo de corrido: por ahora, si te sales, se pierde lo que '
+                'llevas.',
                 style: AppTypography.hint
                     .copyWith(color: AppColors.onGuindaMuted, height: 1.5),
               ),
