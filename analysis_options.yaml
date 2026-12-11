@@ -16,6 +16,9 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # Codigo del sistema viejo, guardado como referencia. No es la app y sus
+    # avisos tapaban los de verdad.
+    - docs/referencia-original/**
 include: package:flutter_lints/flutter.yaml
 
 linter:
